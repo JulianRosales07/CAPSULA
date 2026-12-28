@@ -47,9 +47,9 @@ select {
  * (`dark:text-white`), así que al enfocarlos el fondo se vuelve blanco y el
  * texto queda invisible. Esta regla restaura el fondo oscuro al enfocar.
  */
-.dark input:focus,
-.dark select:focus,
-.dark textarea:focus {
+.dark input:not(.bg-transparent):focus,
+.dark select:not(.bg-transparent):focus,
+.dark textarea:not(.bg-transparent):focus {
   background-color: #1e293b !important; /* slate-800, mismo tono que dark:bg-slate-800 */
 }
 

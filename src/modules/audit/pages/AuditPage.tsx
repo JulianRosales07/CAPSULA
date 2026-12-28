@@ -295,7 +295,7 @@ export function AuditPage() {
                 setPage(1)
               }}
               placeholder="Buscar por descripción o acción..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/60 py-2 pl-9 pr-3 text-xs text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/70 dark:text-white"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/60 py-2 pl-9 pr-3 text-xs text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/70 dark:text-white dark:focus:bg-slate-800"
             />
           </div>
 
@@ -306,7 +306,7 @@ export function AuditPage() {
               setUserId(e.target.value)
               setPage(1)
             }}
-            className="rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2 text-xs text-slate-800 focus:border-blue-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/70 dark:text-white"
+            className="rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2 text-xs text-slate-800 focus:border-blue-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/70 dark:text-white dark:focus:bg-slate-800"
           >
             <option value="">Todos los usuarios</option>
             {storeUsers.map((u) => (
@@ -323,7 +323,7 @@ export function AuditPage() {
               setEntityType(e.target.value)
               setPage(1)
             }}
-            className="rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2 text-xs text-slate-800 focus:border-blue-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/70 dark:text-white"
+            className="rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2 text-xs text-slate-800 focus:border-blue-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/70 dark:text-white dark:focus:bg-slate-800"
           >
             {ENTITY_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -339,7 +339,7 @@ export function AuditPage() {
               setSeverity(e.target.value as '' | AuditSeverity)
               setPage(1)
             }}
-            className="rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2 text-xs text-slate-800 focus:border-blue-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/70 dark:text-white"
+            className="rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2 text-xs text-slate-800 focus:border-blue-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/70 dark:text-white dark:focus:bg-slate-800"
           >
             {SEVERITY_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -358,7 +358,7 @@ export function AuditPage() {
                 setPage(1)
               }}
               title="Desde"
-              className="w-1/2 rounded-xl border border-slate-200 bg-slate-50/60 px-2 py-2 text-[11px] text-slate-800 focus:border-blue-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/70 dark:text-white"
+              className="w-1/2 rounded-xl border border-slate-200 bg-slate-50/60 px-2 py-2 text-[11px] text-slate-800 focus:border-blue-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/70 dark:text-white dark:focus:bg-slate-800"
             />
             <input
               type="date"
@@ -368,7 +368,7 @@ export function AuditPage() {
                 setPage(1)
               }}
               title="Hasta"
-              className="w-1/2 rounded-xl border border-slate-200 bg-slate-50/60 px-2 py-2 text-[11px] text-slate-800 focus:border-blue-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/70 dark:text-white"
+              className="w-1/2 rounded-xl border border-slate-200 bg-slate-50/60 px-2 py-2 text-[11px] text-slate-800 focus:border-blue-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/70 dark:text-white dark:focus:bg-slate-800"
             />
           </div>
         </div>

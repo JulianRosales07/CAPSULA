@@ -1167,7 +1167,7 @@ export function PosPage() {
           <div className="flex min-h-[380px] lg:min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs dark:border-white/[0.08] dark:bg-[#101726] lg:col-span-8">
             {/* Buscador Hero */}
             <div className="relative shrink-0 border-b border-slate-100 p-3 dark:border-white/[0.06]">
-              <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-1.5 transition focus-within:border-blue-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-500/20 dark:border-blue-500/35 dark:bg-[#0b1120] dark:focus-within:border-blue-400">
+              <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-1.5 transition focus-within:border-blue-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-500/20 dark:border-blue-500/40 dark:bg-[#0b1120] dark:focus-within:border-blue-400 dark:focus-within:bg-[#0d1526]">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   viewBox="0 0 24 24"
@@ -1522,7 +1522,7 @@ export function PosPage() {
                 className={`flex items-center gap-2 rounded-xl border px-3 py-2 transition ${
                   paymentMethod === 'PENDING'
                     ? 'border-amber-400 bg-amber-50/40 dark:border-amber-500/50 dark:bg-amber-500/10'
-                    : 'border-slate-200 bg-slate-50/70 focus-within:border-blue-500 focus-within:bg-white dark:border-white/[0.08] dark:bg-[#0b1120] dark:focus-within:border-blue-400'
+                    : 'border-slate-200 bg-slate-50/70 focus-within:border-blue-500 focus-within:bg-white dark:border-white/[0.08] dark:bg-[#0b1120] dark:focus-within:border-blue-400 dark:focus-within:bg-[#0d1526]'
                 }`}
               >
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4 shrink-0 text-slate-400">
