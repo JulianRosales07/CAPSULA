@@ -18,11 +18,14 @@ import {
   HomeIcon,
   MenuIcon,
   ReceiptIcon,
+  ShieldIcon,
   SparkleIcon,
   TruckIcon,
   UserIcon,
   UsersIcon,
 } from '../components/icons'
+import { NotificationBell } from '../modules/audit/components/NotificationBell'
+import { useAuditNotificationsRealtime } from '../hooks/useAuditNotifications'
 import {
   OPERATOR_ROLES,
   SUPER_ADMIN_ROLE,
@@ -65,7 +68,10 @@ const businessGroups: NavGroup[] = [
   },
   {
     title: 'Administración',
-    items: [{ label: 'Usuarios', path: '/usuarios', icon: UsersIcon }],
+    items: [
+      { label: 'Usuarios', path: '/usuarios', icon: UsersIcon },
+      { label: 'Auditoría', path: '/auditoria', icon: ShieldIcon },
+    ],
   },
   {
     title: 'Otros',
@@ -103,6 +109,9 @@ export function AppShell() {
   const toggleSidebar = useUiStore((state) => state.toggleSidebar)
   const setSidebarOpen = useUiStore((state) => state.setSidebarOpen)
   const user = useUiStore((state) => state.user)
+
+  // Conexión única de Socket.IO para notificaciones de auditoría en tiempo real
+  useAuditNotificationsRealtime()
 
   const isSuperAdmin = user?.role === SUPER_ADMIN_ROLE
   const isOperator = user?.role ? OPERATOR_ROLES.includes(user.role) : false
@@ -255,8 +264,9 @@ export function AppShell() {
                 </div>
               </div>
 
-              {/* Badge de suscripción y tienda */}
+              {/* Notificaciones, badge de suscripción y tienda */}
               <div className="flex items-center gap-2 shrink-0">
+                <NotificationBell />
                 <span className="hidden sm:inline-block text-xs font-medium text-slate-400 dark:text-slate-500">
                   {user?.storeName || (isSuperAdmin ? 'Super Administrador' : storeTerm)}
                 </span>

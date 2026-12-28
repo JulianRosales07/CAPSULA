@@ -44,6 +44,7 @@ export const ALL_PAGES = [
   { key: '/reportes', label: 'Reportes', icon: '📈' },
   { key: '/configuracion', label: 'Configuración', icon: '⚙️' },
   { key: '/usuarios', label: 'Usuarios', icon: '👥' },
+  { key: '/auditoria', label: 'Auditoría', icon: '🛡️' },
   { key: '/suscripcion', label: 'Suscripción', icon: '✨' },
 ] as const
 
@@ -52,7 +53,7 @@ export const ALL_PAGES = [
  * permisos guardado en base de datos no las incluya (se agregaron después de
  * que el usuario fue creado).
  */
-const IMPLICIT_ADMIN_PAGES = ['/dashboard', '/suscripcion', '/reservas']
+const IMPLICIT_ADMIN_PAGES = ['/dashboard', '/suscripcion', '/reservas', '/auditoria']
 
 export const ADMIN_DEFAULT_PAGES = ALL_PAGES.map((p) => p.key as string)
 
