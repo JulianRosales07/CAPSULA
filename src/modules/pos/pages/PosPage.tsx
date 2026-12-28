@@ -1162,9 +1162,9 @@ export function PosPage() {
         )}
 
         {/* ===== Área Principal Split-Screen (Variante 1 Pro) ===== */}
-        <div className="grid flex-1 min-h-0 grid-cols-1 gap-3 lg:grid-cols-12">
-          {/* ─── COLUMNA IZQUIERDA (~66%): Buscador + Carrito + Productos Rápidos ─── */}
-          <div className="flex min-h-[380px] lg:min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs dark:border-white/[0.08] dark:bg-[#101726] lg:col-span-8">
+        <div className="grid flex-1 min-h-0 grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_325px] xl:grid-cols-[minmax(0,1fr)_360px]">
+          {/* ─── COLUMNA IZQUIERDA: Buscador + Carrito + Productos Rápidos ─── */}
+          <div className="flex min-h-[380px] lg:min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs dark:border-white/[0.08] dark:bg-[#101726]">
             {/* Buscador Hero */}
             <div className="relative shrink-0 border-b border-slate-100 p-3 dark:border-white/[0.06]">
               <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-1.5 transition focus-within:border-blue-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-500/20 dark:border-blue-500/40 dark:bg-[#0b1120] dark:focus-within:border-blue-400 dark:focus-within:bg-[#0d1526]">
@@ -1286,15 +1286,15 @@ export function PosPage() {
                 </div>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead className="sticky top-0 z-10 border-b border-slate-100 bg-slate-50/90 text-[11px] font-semibold uppercase tracking-wider text-slate-500 backdrop-blur-xs dark:border-white/[0.06] dark:bg-[#131b2c]/95 dark:text-slate-400">
+                  <table className="w-full table-fixed text-xs sm:text-sm">
+                    <thead className="sticky top-0 z-10 border-b border-slate-100 bg-slate-50/90 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500 backdrop-blur-xs dark:border-white/[0.06] dark:bg-[#131b2c]/95 dark:text-slate-400">
                       <tr>
-                        <th className="px-4 py-2.5 text-left">Producto</th>
-                        <th className="px-3 py-2.5 text-left">Presentación</th>
-                        <th className="w-32 px-3 py-2.5 text-center">Cant.</th>
-                        <th className="w-32 px-3 py-2.5 text-right">Precio Unit.</th>
-                        <th className="w-28 px-4 py-2.5 text-right">Subtotal</th>
-                        <th className="w-10" />
+                        <th className="px-3 py-2.5 text-left">Producto</th>
+                        <th className="w-[88px] xl:w-[106px] px-1.5 py-2.5 text-left">Presentación</th>
+                        <th className="w-[92px] xl:w-[104px] px-1.5 py-2.5 text-center">Cant.</th>
+                        <th className="w-[88px] xl:w-[102px] px-1.5 py-2.5 text-right">Precio Unit.</th>
+                        <th className="w-[78px] xl:w-[92px] px-2 py-2.5 text-right">Subtotal</th>
+                        <th className="w-[36px] px-1 py-2.5" />
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-white/[0.05]">
@@ -1307,49 +1307,49 @@ export function PosPage() {
                             key={`${item.productId}-${item.unitFactor}`}
                             className="group transition hover:bg-slate-50/80 dark:hover:bg-white/[0.03]"
                           >
-                            <td className="px-4 py-3">
-                              <div className="flex items-center gap-2.5 min-w-0">
-                                <div className="hidden sm:flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">
-                                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4">
+                            <td className="px-3 py-2.5">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <div className="hidden xl:flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">
+                                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-3.5 w-3.5">
                                     <path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z" />
                                     <path d="m8.5 8.5 7 7" />
                                   </svg>
                                 </div>
-                                <div className="min-w-0">
-                                  <p className="truncate font-semibold text-slate-900 dark:text-white">
+                                <div className="min-w-0 flex-1">
+                                  <p className="truncate text-xs sm:text-[13px] font-semibold text-slate-900 dark:text-white" title={item.name}>
                                     {item.name}
                                   </p>
-                                  <p className="text-[11px] text-slate-400 dark:text-slate-500">
+                                  <p className="truncate text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500">
                                     {item.sku} · Stock: {item.stock}
                                   </p>
                                 </div>
                               </div>
                             </td>
 
-                            <td className="px-3 py-3">
+                            <td className="px-1.5 py-2.5">
                               {hasMultiplePresentations && catalogProduct ? (
                                 <button
                                   type="button"
                                   onClick={() => setPresentationPicker(catalogProduct)}
                                   title="Cambiar presentación"
-                                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:border-blue-400 hover:text-blue-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-blue-400/50"
+                                  className="inline-flex max-w-full items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-700 transition hover:border-blue-400 hover:text-blue-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-blue-400/50"
                                 >
-                                  <span>{item.unitLabel}</span>
-                                  <span className="text-[10px] opacity-60">▾</span>
+                                  <span className="truncate">{item.unitLabel}</span>
+                                  <span className="shrink-0 text-[10px] opacity-60">▾</span>
                                 </button>
                               ) : (
-                                <span className="inline-flex items-center rounded-lg border border-slate-200/80 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300">
-                                  {item.unitLabel}
+                                <span className="inline-flex max-w-full items-center truncate rounded-lg border border-slate-200/80 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300" title={item.unitLabel}>
+                                  <span className="truncate">{item.unitLabel}</span>
                                 </span>
                               )}
                             </td>
 
-                            <td className="px-3 py-3">
-                              <div className="mx-auto inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 p-0.5 dark:border-white/10 dark:bg-[#0b1120]">
+                            <td className="px-1.5 py-2.5 text-center">
+                              <div className="mx-auto inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-white/10 dark:bg-[#0b1120]">
                                 <button
                                   type="button"
                                   onClick={() => updateQuantity(index, item.quantity - 1)}
-                                  className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition hover:bg-white hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
+                                  className="flex h-6 w-6 items-center justify-center rounded-md text-slate-500 transition hover:bg-white hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
                                 >
                                   −
                                 </button>
@@ -1357,7 +1357,7 @@ export function PosPage() {
                                   type="number"
                                   value={item.quantity}
                                   onChange={(e) => updateQuantity(index, parseInt(e.target.value) || 1)}
-                                  className="w-10 bg-transparent py-0.5 text-center text-xs font-semibold tabular-nums text-slate-900 focus:outline-none dark:text-white"
+                                  className="w-8 bg-transparent py-0.5 text-center text-xs font-semibold tabular-nums text-slate-900 focus:outline-none dark:text-white"
                                   min={1}
                                   max={Math.floor(
                                     (item.stock - getReservedBaseQuantity(item.productId, item.unitFactor)) /
@@ -1372,18 +1372,18 @@ export function PosPage() {
                                       (item.quantity + 1) * item.unitFactor >
                                     item.stock
                                   }
-                                  className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition hover:bg-white hover:text-slate-900 disabled:opacity-35 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
+                                  className="flex h-6 w-6 items-center justify-center rounded-md text-slate-500 transition hover:bg-white hover:text-slate-900 disabled:opacity-35 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
                                 >
                                   +
                                 </button>
                               </div>
                             </td>
 
-                            <td className="px-3 py-3 text-right">
+                            <td className="px-1.5 py-2.5 text-right">
                               <div className="flex flex-col items-end">
                                 {canEditPrice ? (
-                                  <div className="relative flex items-center justify-end">
-                                    <span className="pointer-events-none absolute left-2 text-xs text-slate-400">$</span>
+                                  <div className="relative flex w-full items-center justify-end">
+                                    <span className="pointer-events-none absolute left-1.5 text-[11px] text-slate-400">$</span>
                                     <input
                                       type="number"
                                       value={item.price === 0 ? '' : item.price}
@@ -1393,7 +1393,7 @@ export function PosPage() {
                                         updatePrice(index, isNaN(val) ? 0 : val)
                                       }}
                                       onFocus={(e) => e.target.select()}
-                                      className="w-24 rounded-lg border border-slate-200 bg-white py-1 pl-5 pr-2 text-right text-xs font-semibold tabular-nums text-slate-800 transition hover:border-blue-400 focus:border-blue-500 focus:outline-none dark:border-white/10 dark:bg-[#0b1120] dark:text-slate-100"
+                                      className="w-full max-w-[84px] rounded-lg border border-slate-200 bg-white py-1 pl-4 pr-1.5 text-right text-xs font-semibold tabular-nums text-slate-800 transition hover:border-blue-400 focus:border-blue-500 focus:outline-none dark:border-white/10 dark:bg-[#0b1120] dark:text-slate-100"
                                       title="Editar precio de venta para este ticket (no modifica el catálogo)"
                                     />
                                   </div>
@@ -1402,7 +1402,7 @@ export function PosPage() {
                                     onClick={() => {
                                       toast('Modificación de precio bloqueada. El administrador debe autorizarla desde su panel con el botón de autorización.', { icon: '🔒' })
                                     }}
-                                    className="flex items-center justify-end gap-1 rounded px-1.5 py-1 text-right text-xs font-semibold tabular-nums text-slate-700 dark:text-slate-300 cursor-not-allowed select-none"
+                                    className="flex items-center justify-end gap-1 rounded px-1 py-1 text-right text-xs font-semibold tabular-nums text-slate-700 dark:text-slate-300 cursor-not-allowed select-none whitespace-nowrap"
                                     title="Precio bloqueado. Requiere autorización del Administrador."
                                   >
                                     <span>{money(item.price)}</span>
@@ -1417,16 +1417,16 @@ export function PosPage() {
                               </div>
                             </td>
 
-                            <td className="px-4 py-3 text-right font-bold tabular-nums text-slate-900 dark:text-white">
+                            <td className="whitespace-nowrap px-2 py-2.5 text-right text-xs sm:text-[13px] font-bold tabular-nums text-slate-900 dark:text-white">
                               {money(item.quantity * item.price)}
                             </td>
 
-                            <td className="px-2 py-3 text-center">
+                            <td className="px-1 py-2.5 text-center">
                               <button
                                 type="button"
                                 onClick={() => removeProduct(index)}
                                 title="Quitar producto"
-                                className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-500/15 dark:hover:text-rose-400"
+                                className="mx-auto flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-500/15 dark:hover:text-rose-400"
                               >
                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4">
                                   <path strokeLinecap="round" strokeLinejoin="round" d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m2 0v14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V6h12Z" />
@@ -1491,8 +1491,8 @@ export function PosPage() {
             )}
           </div>
 
-          {/* ─── COLUMNA DERECHA (~34%): Panel "Resumen de Cobro" ─── */}
-          <div className="flex min-h-0 flex-col gap-3.5 overflow-y-auto rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-white/[0.08] dark:bg-[#101726] lg:col-span-4">
+          {/* ─── COLUMNA DERECHA: Panel "Resumen de Cobro" ─── */}
+          <div className="flex min-h-0 flex-col gap-3.5 overflow-y-auto rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-white/[0.08] dark:bg-[#101726]">
             {/* Cabecera del panel */}
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
