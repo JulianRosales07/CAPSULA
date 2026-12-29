@@ -54,21 +54,21 @@ export function TableCard({ table, isSelected, onSelect, onOpen }: TableCardProp
 
   return (
     <div className="relative flex flex-col items-center">
-      {/* Contenedor con siluetas de sillas alrededor (estilo Opción 2 Restobar) */}
-      <div className="relative w-full px-2.5 py-2">
+      {/* Contenedor compacto con siluetas de sillas alrededor */}
+      <div className="relative w-full px-1.5 py-1.5">
         {showChairs && (
           <>
             {/* Silla superior */}
-            <span className="pointer-events-none absolute left-1/2 top-0.5 h-1.5 w-10 -translate-x-1/2 rounded-full bg-slate-300/80 dark:bg-slate-700/80" />
+            <span className="pointer-events-none absolute left-1/2 top-0 h-1 w-7 -translate-x-1/2 rounded-full bg-slate-300/80 dark:bg-slate-700/80" />
             {/* Silla inferior */}
-            <span className="pointer-events-none absolute bottom-0.5 left-1/2 h-1.5 w-10 -translate-x-1/2 rounded-full bg-slate-300/80 dark:bg-slate-700/80" />
+            <span className="pointer-events-none absolute bottom-0 left-1/2 h-1 w-7 -translate-x-1/2 rounded-full bg-slate-300/80 dark:bg-slate-700/80" />
             {/* Silla izquierda */}
             {table.capacity >= 4 && (
-              <span className="pointer-events-none absolute left-1 top-1/2 h-9 w-1.5 -translate-y-1/2 rounded-full bg-slate-300/80 dark:bg-slate-700/80" />
+              <span className="pointer-events-none absolute left-0 top-1/2 h-6 w-1 -translate-y-1/2 rounded-full bg-slate-300/80 dark:bg-slate-700/80" />
             )}
             {/* Silla derecha */}
             {table.capacity >= 4 && (
-              <span className="pointer-events-none absolute right-1 top-1/2 h-9 w-1.5 -translate-y-1/2 rounded-full bg-slate-300/80 dark:bg-slate-700/80" />
+              <span className="pointer-events-none absolute right-0 top-1/2 h-6 w-1 -translate-y-1/2 rounded-full bg-slate-300/80 dark:bg-slate-700/80" />
             )}
           </>
         )}
@@ -77,41 +77,43 @@ export function TableCard({ table, isSelected, onSelect, onOpen }: TableCardProp
           type="button"
           onClick={onSelect}
           onDoubleClick={onOpen}
-          className={`group relative flex min-h-[118px] w-full overflow-hidden rounded-2xl border bg-white text-left transition-all duration-150 dark:bg-[#11192a] ${
+          className={`group relative flex min-h-[78px] w-full overflow-hidden rounded-xl border bg-white text-left transition-all duration-150 dark:bg-[#11192a] ${
             isSelected
               ? 'border-[#2b66ff] ring-2 ring-[#2b66ff]/30 shadow-md -translate-y-0.5'
-              : 'border-slate-200/90 shadow-xs hover:border-slate-300 hover:shadow-md dark:border-white/[0.08] dark:hover:border-white/20'
+              : 'border-slate-200/90 shadow-xs hover:border-slate-300 hover:shadow-sm dark:border-white/[0.08] dark:hover:border-white/20'
           }`}
         >
           {/* Barra lateral izquierda de estado */}
-          <div className={`w-2 shrink-0 ${statusBarClass}`} />
+          <div className={`w-1.5 shrink-0 ${statusBarClass}`} />
 
-          <div className="flex flex-1 flex-col justify-between p-3 min-w-0">
+          <div className="flex flex-1 flex-col justify-between px-2.5 py-2 min-w-0">
             {/* Arriba: Nombre y tiempo */}
-            <div className="flex items-start justify-between gap-1.5">
+            <div className="flex items-start justify-between gap-1">
               <div className="min-w-0">
-                <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                <p className="truncate text-xs font-bold leading-tight text-slate-900 dark:text-white">
                   {table.name}
                 </p>
                 {order?.waiterName && (
-                  <p className="truncate text-[11px] text-slate-400 dark:text-slate-500">
+                  <p className="truncate text-[10px] leading-tight text-slate-400 dark:text-slate-500 mt-0.5">
                     {order.waiterName}
                   </p>
                 )}
               </div>
               {elapsed && (
-                <span className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500 dark:bg-white/[0.06] dark:text-slate-400">
+                <span className="shrink-0 rounded bg-slate-100 px-1 py-0.5 text-[9px] font-semibold text-slate-500 dark:bg-white/[0.06] dark:text-slate-400">
                   {elapsed}
                 </span>
               )}
             </div>
 
             {/* Abajo: Estado + Total acumulado */}
-            <div className="mt-3 flex items-end justify-between gap-2">
-              <div>
-                <p className={`text-xs font-semibold ${statusTextClass}`}>{statusLabel}</p>
+            <div className="mt-1.5 flex items-end justify-between gap-1">
+              <div className="min-w-0">
+                <p className={`truncate text-[11px] font-semibold leading-tight ${statusTextClass}`}>
+                  {statusLabel}
+                </p>
                 {!isAvailable && itemCount > 0 && (
-                  <p className="text-[10px] text-slate-400">
+                  <p className="text-[9px] leading-tight text-slate-400">
                     {itemCount} {itemCount === 1 ? 'ítem' : 'ítems'}
                   </p>
                 )}
@@ -119,7 +121,7 @@ export function TableCard({ table, isSelected, onSelect, onOpen }: TableCardProp
 
               {order && order.subtotal > 0 && (
                 <span
-                  className={`rounded-lg px-2 py-0.5 text-xs font-bold tabular-nums ${
+                  className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
                     isBillRequested
                       ? 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300'
                       : 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300'

@@ -211,7 +211,7 @@ export function RestaurantPosPage() {
       )}
 
       {/* ===== Mapa de Salón Completo por Zonas ===== */}
-      <div className="flex-1 overflow-y-auto px-4 py-5 pb-28 space-y-6">
+      <div className="flex-1 overflow-y-auto px-4 py-3.5 pb-24 space-y-4">
         {tablesQuery.isLoading ? (
           <div className="py-16 text-center text-sm text-slate-400">Cargando mapa de mesas...</div>
         ) : groupedByZone.length === 0 ? (
@@ -220,9 +220,9 @@ export function RestaurantPosPage() {
           </div>
         ) : (
           groupedByZone.map(([zoneName, zoneTables]) => (
-            <section key={zoneName} className="space-y-3">
+            <section key={zoneName} className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   {zoneName}
                 </h2>
                 <span className="text-[11px] text-slate-400">
@@ -230,7 +230,7 @@ export function RestaurantPosPage() {
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8">
                 {zoneTables.map((table) => (
                   <TableCard
                     key={table.id}
