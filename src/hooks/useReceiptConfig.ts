@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { listSettings } from '../services/api/settings'
+import { useUiStore } from '../store/ui-store'
 
 export type ReceiptConfig = {
   // Encabezado
@@ -61,6 +62,7 @@ export function getPaddingV(cfg: ReceiptConfig) {
  * Falls back to defaults for any missing key.
  */
 export function useReceiptConfig(): ReceiptConfig {
+  const user = useUiStore((s) => s.user)
   const { data: settings = [] } = useQuery({
     queryKey: ['settings'],
     queryFn: listSettings,
@@ -71,8 +73,17 @@ export function useReceiptConfig(): ReceiptConfig {
     return settings.find((s) => s.key === key)?.value
   }
 
+  const savedReceiptName = get('receipt.storeName')?.trim()
+  const savedBranchName = get('branchName')?.trim()
+  const resolvedStoreName =
+    (savedReceiptName && savedReceiptName !== RECEIPT_CONFIG_DEFAULTS.storeName ? savedReceiptName : undefined) ||
+    (savedBranchName && savedBranchName !== 'Droguería Principal' ? savedBranchName : undefined) ||
+    user?.storeName?.trim() ||
+    savedReceiptName ||
+    RECEIPT_CONFIG_DEFAULTS.storeName
+
   return {
-    storeName: get('receipt.storeName') ?? RECEIPT_CONFIG_DEFAULTS.storeName,
+    storeName: resolvedStoreName,
     storeSlogan: get('receipt.storeSlogan') ?? RECEIPT_CONFIG_DEFAULTS.storeSlogan,
     storeNit: get('receipt.storeNit') ?? RECEIPT_CONFIG_DEFAULTS.storeNit,
     storeAddress: get('receipt.storeAddress') ?? RECEIPT_CONFIG_DEFAULTS.storeAddress,
