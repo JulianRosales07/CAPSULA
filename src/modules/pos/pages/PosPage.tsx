@@ -21,6 +21,7 @@ import { useStoreContext } from '../../../hooks/useStoreContext'
 import { useUiStore } from '../../../store/ui-store'
 import { isAdminUser } from '../../../shared/utils/permissions'
 import { listSettings, updateSetting, createSetting } from '../../../services/api/settings'
+import { emitFactusInvoice } from '../../../services/api/factus'
 
 type CartItem = {
   productId: string
@@ -213,6 +214,7 @@ export function PosPage() {
   const isRegisterOpen = Boolean(cashRegisterQuery.data)
 
   const [showDailySales, setShowDailySales] = useState(false)
+  const [emitElectronicInvoice, setEmitElectronicInvoice] = useState(false)
   const [showScanner, setShowScanner] = useState(false)
   const [showMobileMenu, setShowMobileMenu] = useState(false)
   const mobileMenuRef = useRef<HTMLDivElement>(null)
@@ -499,7 +501,46 @@ export function PosPage() {
       queryClient.invalidateQueries({ queryKey: ['products'] })
       queryClient.invalidateQueries({ queryKey: ['sales'] })
       queryClient.invalidateQueries({ queryKey: ['cash-register-current'] })
-      toast.success('Venta registrada')
+
+      const shouldEmitDian = emitElectronicInvoice
+      if (shouldEmitDian) {
+        setEmitElectronicInvoice(false)
+        toast.success('Venta registrada. Enviando factura electrónica a DIAN…')
+        emitFactusInvoice(sale.id)
+          .then((res) => {
+            queryClient.invalidateQueries({ queryKey: ['sales'] })
+            if (res.estado_factura === 'APROBADA') {
+              setCompletedSale((prev) =>
+                prev && prev.id === sale.id
+                  ? {
+                      ...prev,
+                      numero_factura: res.numero_factura,
+                      cufe: res.cufe,
+                      estado_factura: res.estado_factura,
+                      url_pdf: res.url_pdf,
+                      url_qr: res.url_qr,
+                    }
+                  : prev,
+              )
+              toast.success(`Factura electrónica DIAN aprobada (${res.numero_factura ?? ''})`)
+            } else {
+              toast.error(
+                res.error_factura ||
+                  'La venta se guardó, pero la factura DIAN quedó pendiente. Puedes reintentarla en Facturas.',
+              )
+            }
+          })
+          .catch((err: any) => {
+            queryClient.invalidateQueries({ queryKey: ['sales'] })
+            toast.error(
+              err?.response?.data?.message ||
+                'La venta se guardó, pero falló el envío a DIAN. Puedes reintentarlo en Facturas.',
+            )
+          })
+      } else {
+        toast.success('Venta registrada (sin facturación electrónica)')
+      }
+
       if (autoPrintEnabled) {
         setTimeout(() => handlePrint(), 400)
       }
@@ -1871,8 +1912,38 @@ export function PosPage() {
               </div>
             )}
 
-            {/* Footer del panel: Switch auto-impresión + Botón Cobrar F9 */}
-            <div className="mt-auto space-y-3 pt-1">
+            {/* Footer del panel: Switches opcionales + Botón Cobrar F9 */}
+            <div className="mt-auto space-y-2.5 pt-1">
+              <label className="flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-slate-200/80 bg-slate-50/70 px-2.5 py-2 text-xs text-slate-600 select-none dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-300">
+                <span className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={emitElectronicInvoice}
+                    onClick={() => setEmitElectronicInvoice((v) => !v)}
+                    className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition ${
+                      emitElectronicInvoice ? 'bg-emerald-600' : 'bg-slate-300 dark:bg-slate-700'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-xs transition ${
+                        emitElectronicInvoice ? 'translate-x-[18px]' : 'translate-x-1'
+                      }`}
+                    />
+                  </button>
+                  <span className="font-medium">Factura electrónica (DIAN)</span>
+                </span>
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                    emitElectronicInvoice
+                      ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
+                      : 'bg-slate-200/80 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+                  }`}
+                >
+                  {emitElectronicInvoice ? 'Activa' : 'Opcional'}
+                </span>
+              </label>
+
               <label className="flex cursor-pointer items-center gap-2.5 text-xs text-slate-500 dark:text-slate-400 select-none">
                 <button
                   type="button"

@@ -7,6 +7,7 @@ import { KitchenTicket, type KitchenTicketItem } from './KitchenTicket'
 import { listProducts, type Product } from '../../../services/api/products'
 import { listCustomers } from '../../../services/api/customers'
 import { createSale, type PaymentMethod, type Sale } from '../../../services/api/sales'
+import { emitFactusInvoice } from '../../../services/api/factus'
 import {
   closeTableOrder,
   upsertTableOrder,
@@ -56,6 +57,7 @@ export function TableOrderView({
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('CASH')
   const [paymentAmount, setPaymentAmount] = useState('')
   const [autoPrint, setAutoPrint] = useState(receiptConfig.autoPrint ?? true)
+  const [emitElectronicInvoice, setEmitElectronicInvoice] = useState(false)
   const [completedSale, setCompletedSale] = useState<Sale | null>(null)
   const [showReceiptModal, setShowReceiptModal] = useState(false)
   const [showComandaModal, setShowComandaModal] = useState(false)
@@ -293,7 +295,50 @@ export function TableOrderView({
       queryClient.invalidateQueries({ queryKey: ['products'] })
       queryClient.invalidateQueries({ queryKey: ['sales'] })
       queryClient.invalidateQueries({ queryKey: ['cash-register-current'] })
-      toast.success(table ? `${table.name} cobrada y liberada` : 'Venta rápida registrada')
+
+      const shouldEmitDian = emitElectronicInvoice
+      if (shouldEmitDian) {
+        setEmitElectronicInvoice(false)
+        toast.success(
+          table
+            ? `${table.name} cobrada. Enviando factura electrónica a DIAN…`
+            : 'Venta registrada. Enviando factura electrónica a DIAN…',
+        )
+        emitFactusInvoice(sale.id)
+          .then((res) => {
+            queryClient.invalidateQueries({ queryKey: ['sales'] })
+            if (res.estado_factura === 'APROBADA') {
+              setCompletedSale((prev) =>
+                prev && prev.id === sale.id
+                  ? {
+                      ...prev,
+                      numero_factura: res.numero_factura,
+                      cufe: res.cufe,
+                      estado_factura: res.estado_factura,
+                      url_pdf: res.url_pdf,
+                      url_qr: res.url_qr,
+                    }
+                  : prev,
+              )
+              toast.success(`Factura electrónica DIAN aprobada (${res.numero_factura ?? ''})`)
+            } else {
+              toast.error(
+                res.error_factura ||
+                  'La venta se guardó, pero la factura DIAN quedó pendiente. Puedes reintentarla en Facturas.',
+              )
+            }
+          })
+          .catch((err: any) => {
+            queryClient.invalidateQueries({ queryKey: ['sales'] })
+            toast.error(
+              err?.response?.data?.message ||
+                'La venta se guardó, pero falló el envío a DIAN. Puedes reintentarlo en Facturas.',
+            )
+          })
+      } else {
+        toast.success(table ? `${table.name} cobrada y liberada` : 'Venta rápida registrada')
+      }
+
       setCompletedSale(sale)
       setShowReceiptModal(true)
       if (autoPrint) {
@@ -657,6 +702,27 @@ export function TableOrderView({
 
           {/* Botones de acción */}
           <div className="space-y-2">
+            <label className="flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-slate-200/80 bg-slate-50/70 px-2.5 py-1.5 text-[11px] text-slate-600 select-none dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-300">
+              <span className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={emitElectronicInvoice}
+                  onChange={(e) => setEmitElectronicInvoice(e.target.checked)}
+                  className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                />
+                <span className="font-medium">Factura electrónica (DIAN)</span>
+              </span>
+              <span
+                className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                  emitElectronicInvoice
+                    ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
+                    : 'bg-slate-200/80 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+                }`}
+              >
+                {emitElectronicInvoice ? 'Activa' : 'Opcional'}
+              </span>
+            </label>
+
             <label className="flex cursor-pointer items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
               <input
                 type="checkbox"

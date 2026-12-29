@@ -7,6 +7,13 @@ import { SectionCard } from '../../../components/ui/SectionCard'
 import { DataTable } from '../../../components/ui/DataTable'
 import { Receipt } from '../../../components/Receipt'
 import { listSales, listSaleReturns, payPendingSale, PAYMENT_METHOD_LABELS, type Sale, type PaymentMethod } from '../../../services/api/sales'
+import {
+  downloadFactusPdf,
+  downloadFactusXml,
+  emitFactusCreditNote,
+  emitFactusInvoice,
+  retryFactusInvoice,
+} from '../../../services/api/factus'
 import { useReceiptConfig } from '../../../hooks/useReceiptConfig'
 import { ReturnModal } from '../components/ReturnModal'
 
@@ -98,6 +105,9 @@ export function InvoicesPage() {
   const [printingSale, setPrintingSale] = useState<Sale | null>(null)
   const [returningSale, setReturningSale] = useState<Sale | null>(null)
   const [payingPendingSale, setPayingPendingSale] = useState<Sale | null>(null)
+  const [factusBusyId, setFactusBusyId] = useState<string | null>(null)
+  const [creditNoteSale, setCreditNoteSale] = useState<Sale | null>(null)
+  const [creditNoteReason, setCreditNoteReason] = useState('')
   const [pendingPayMethod, setPendingPayMethod] = useState<PaymentMethod>('CASH')
   const [showOnlyPending, setShowOnlyPending] = useState(false)
   const queryClient = useQueryClient()
@@ -178,6 +188,52 @@ export function InvoicesPage() {
     onError: (err: any) => {
       toast.error(err.response?.data?.message || 'Error al registrar el pago')
     },
+  })
+
+  const handleEmitFactus = async (sale: Sale, isRetry = false) => {
+    setFactusBusyId(sale.id)
+    try {
+      const res = isRetry ? await retryFactusInvoice(sale.id) : await emitFactusInvoice(sale.id)
+      queryClient.invalidateQueries({ queryKey: ['sales'] })
+      if (res.estado_factura === 'APROBADA') {
+        toast.success(`Factura DIAN aprobada: ${res.numero_factura}`)
+      } else if (res.estado_factura === 'PENDIENTE') {
+        toast('Factura enviada — quedó PENDIENTE en DIAN (puedes reintentar)', { icon: '⏳' })
+      } else {
+        toast.error(`Error Factus/DIAN: ${res.error_factura || 'Validación rechazada'}`)
+      }
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message ?? 'Error al comunicarse con Factus')
+    } finally {
+      setFactusBusyId(null)
+    }
+  }
+
+  const handleDownloadPdf = async (billNumber: string) => {
+    try {
+      await downloadFactusPdf(billNumber)
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message ?? err?.message ?? 'Error descargando PDF')
+    }
+  }
+
+  const handleDownloadXml = async (billNumber: string) => {
+    try {
+      await downloadFactusXml(billNumber)
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message ?? err?.message ?? 'Error descargando XML')
+    }
+  }
+
+  const creditNoteMutation = useMutation({
+    mutationFn: () => emitFactusCreditNote(creditNoteSale!.id, creditNoteReason.trim()),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ['sales'] })
+      toast.success(`Nota Crédito emitida: ${res.nota_credito_numero || 'Aprobada'}`)
+      setCreditNoteSale(null)
+      setCreditNoteReason('')
+    },
+    onError: (err: any) => toast.error(err?.response?.data?.message ?? 'Error emitiendo Nota Crédito'),
   })
 
   const columns = useMemo<ColumnDef<Sale>[]>(
@@ -265,6 +321,59 @@ export function InvoicesPage() {
         cell: ({ row }) => renderSaleStatus(row.original.status),
       },
       {
+        header: 'DIAN (Factus)',
+        id: 'dian_status',
+        cell: ({ row }) => {
+          const s = row.original
+          const st = s.estado_factura
+          if (st === 'APROBADA') {
+            return (
+              <div className="space-y-0.5">
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
+                  ✓ {s.numero_factura || 'Aprobada'}
+                </span>
+                {s.cufe && (
+                  <p className="max-w-[130px] truncate font-mono text-[9px] text-slate-400" title={`CUFE: ${s.cufe}`}>
+                    CUFE: {s.cufe}
+                  </p>
+                )}
+              </div>
+            )
+          }
+          if (st === 'PENDIENTE') {
+            return (
+              <span
+                title={s.error_factura || 'Pendiente de confirmación DIAN'}
+                className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300"
+              >
+                ⏳ Pendiente
+              </span>
+            )
+          }
+          if (st === 'ERROR') {
+            return (
+              <span
+                title={s.error_factura || 'Error en validación Factus'}
+                className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-700 dark:bg-rose-500/20 dark:text-rose-300"
+              >
+                ✕ Error DIAN
+              </span>
+            )
+          }
+          if (st === 'ANULADA') {
+            return (
+              <span
+                title={s.nota_credito_cufe ? `NC CUFE: ${s.nota_credito_cufe}` : 'Anulada con Nota Crédito'}
+                className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:bg-slate-700 dark:text-slate-200"
+              >
+                ⊘ Anulada {s.nota_credito_numero ? `(${s.nota_credito_numero})` : ''}
+              </span>
+            )
+          }
+          return <span className="text-[11px] text-slate-400">POS (Sin FE)</span>
+        },
+      },
+      {
         header: 'Ítems',
         id: 'items',
         cell: ({ row }) => row.original.sale_items.reduce((sum, item) => sum + item.unit_quantity, 0),
@@ -331,6 +440,72 @@ export function InvoicesPage() {
               >
                 🖨️
               </button>
+
+              {/* Acciones DIAN / Factus */}
+              {!row.original.estado_factura && (
+                <button
+                  type="button"
+                  disabled={factusBusyId === row.original.id}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    handleEmitFactus(row.original, false)
+                  }}
+                  className="rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-50 dark:bg-blue-500/15 dark:text-blue-300"
+                >
+                  {factusBusyId === row.original.id ? 'Enviando…' : 'Emitir DIAN'}
+                </button>
+              )}
+              {(row.original.estado_factura === 'PENDIENTE' || row.original.estado_factura === 'ERROR') && (
+                <button
+                  type="button"
+                  disabled={factusBusyId === row.original.id}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    handleEmitFactus(row.original, true)
+                  }}
+                  className="rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 hover:bg-amber-100 disabled:opacity-50 dark:bg-amber-500/15 dark:text-amber-300"
+                >
+                  {factusBusyId === row.original.id ? 'Reintentando…' : '↻ Reintentar'}
+                </button>
+              )}
+              {row.original.estado_factura === 'APROBADA' && row.original.numero_factura && (
+                <>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      handleDownloadPdf(row.original.numero_factura!)
+                    }}
+                    className="rounded-md border border-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200"
+                    title="Descargar PDF DIAN"
+                  >
+                    PDF
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      handleDownloadXml(row.original.numero_factura!)
+                    }}
+                    className="rounded-md border border-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200"
+                    title="Descargar XML UBL"
+                  >
+                    XML
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      setCreditNoteSale(row.original)
+                      setCreditNoteReason('')
+                    }}
+                    className="rounded-md bg-rose-50 px-1.5 py-0.5 text-[10px] font-bold text-rose-700 hover:bg-rose-100 dark:bg-rose-500/15 dark:text-rose-300"
+                    title="Emitir Nota Crédito (Anular factura DIAN)"
+                  >
+                    NC
+                  </button>
+                </>
+              )}
             </div>
           )
         },
@@ -813,6 +988,50 @@ export function InvoicesPage() {
                 className="flex-1 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
               >
                 {payPendingMutation.isPending ? 'Registrando...' : '✅ Confirmar pago'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Nota Crédito (Anulación DIAN) */}
+      {creditNoteSale && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+          onClick={() => setCreditNoteSale(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl dark:bg-slate-900 space-y-3 text-xs"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              Emitir Nota Crédito · {creditNoteSale.numero_factura}
+            </h3>
+            <p className="text-slate-500 dark:text-slate-400">
+              Esta acción anula la factura electrónica ante la DIAN mediante Factus usando el rango de Nota Crédito configurado.
+            </p>
+            <textarea
+              rows={3}
+              value={creditNoteReason}
+              onChange={(e) => setCreditNoteReason(e.target.value)}
+              placeholder="Motivo obligatorio de la anulación..."
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setCreditNoteSale(null)}
+                className="rounded-xl border border-slate-200 px-4 py-1.5 font-semibold text-slate-600 dark:border-slate-700 dark:text-slate-300"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={creditNoteMutation.isPending || !creditNoteReason.trim()}
+                onClick={() => creditNoteMutation.mutate()}
+                className="rounded-xl bg-rose-600 px-4 py-1.5 font-bold text-white hover:bg-rose-700 disabled:opacity-50"
+              >
+                {creditNoteMutation.isPending ? 'Emitiendo NC…' : 'Emitir Nota Crédito'}
               </button>
             </div>
           </div>
