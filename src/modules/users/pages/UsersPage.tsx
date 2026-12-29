@@ -7,6 +7,7 @@ import { SectionCard } from '../../../components/ui/SectionCard'
 import { BuildingIcon, ChevronDownIcon, ChevronRightIcon, SearchIcon } from '../../../components/icons'
 import { listUsers, deleteUser, updateUser, type UserRecord } from '../../../services/api/users'
 import { listSettings, updateSetting, createSetting } from '../../../services/api/settings'
+import { listMyBranches } from '../../../services/api/stores'
 import { useUiStore } from '../../../store/ui-store'
 import { SUPER_ADMIN_ROLE } from '../../../shared/utils/permissions'
 import { UserFormModal } from '../components/UserFormModal'
@@ -50,6 +51,14 @@ export function UsersPage() {
     queryFn: listSettings,
     enabled: !isSuperAdmin,
   })
+
+  const myBranchesQuery = useQuery({
+    queryKey: ['my-branches'],
+    queryFn: listMyBranches,
+    enabled: !isSuperAdmin,
+  })
+  const hasMultipleBranches = (myBranchesQuery.data?.length ?? 0) > 1
+  const showGroupedByStore = isSuperAdmin || hasMultipleBranches
   const dbSettings = settingsQuery.data ?? []
   const allowCashierPriceEdit = dbSettings.find((s) => s.key === 'allowCashierPriceEdit')?.value === 'true'
 
@@ -95,9 +104,9 @@ export function UsersPage() {
     })
   }, [users])
 
-  // Agrupación de usuarios por establecimiento (para Super Admin)
+  // Agrupación de usuarios por establecimiento / sede (para Super Admin o Admin multi-sede)
   const groupedByStore = useMemo<StoreUserGroup[]>(() => {
-    if (!isSuperAdmin) return []
+    if (!showGroupedByStore) return []
 
     const query = searchTerm.trim().toLowerCase()
     const filtered = users.filter((u) => {
@@ -139,7 +148,7 @@ export function UsersPage() {
       if (a.isGlobal !== b.isGlobal) return a.isGlobal ? 1 : -1
       return a.storeName.localeCompare(b.storeName, 'es')
     })
-  }, [isSuperAdmin, users, selectedStoreFilter, searchTerm])
+  }, [showGroupedByStore, users, selectedStoreFilter, searchTerm])
 
   const stats = useMemo(() => {
     const total = users.length
@@ -222,8 +231,8 @@ export function UsersPage() {
       },
     ]
 
-    // Para Super Admin los usuarios ya están agrupados por establecimiento, así que omitimos esa columna redundante
-    if (!isSuperAdmin) {
+    // Cuando están agrupados por establecimiento/sede, omitimos la columna redundante
+    if (!showGroupedByStore) {
       baseCols.push({
         header: 'Establecimiento',
         accessorKey: 'storeName',
@@ -304,7 +313,7 @@ export function UsersPage() {
     )
 
     return baseCols
-  }, [deletingId, isSuperAdmin])
+  }, [deletingId, showGroupedByStore])
 
   const handleOpenCreate = () => {
     setEditingUser(null)
@@ -339,6 +348,8 @@ export function UsersPage() {
         description={
           isSuperAdmin
             ? 'Administra los usuarios organizados por cada establecimiento.'
+            : hasMultipleBranches
+            ? 'Administra y asigna usuarios a cada una de tus sedes.'
             : 'Administra los usuarios del sistema y sus roles de acceso.'
         }
         action={
@@ -417,12 +428,16 @@ export function UsersPage() {
         )}
 
         {/* Stats */}
-        <div className={`mb-6 grid gap-4 ${isSuperAdmin ? 'md:grid-cols-4' : 'md:grid-cols-3'}`}>
-          {isSuperAdmin && (
+        <div className={`mb-6 grid gap-4 ${showGroupedByStore ? 'md:grid-cols-4' : 'md:grid-cols-3'}`}>
+          {showGroupedByStore && (
             <article className="rounded-lg border border-blue-200 bg-blue-50/70 p-4 dark:border-blue-800/50 dark:bg-blue-500/10">
-              <p className="text-sm text-blue-600 dark:text-blue-400">Establecimientos</p>
+              <p className="text-sm text-blue-600 dark:text-blue-400">
+                {isSuperAdmin ? 'Establecimientos' : 'Sedes activas'}
+              </p>
               <p className="mt-2 text-2xl font-semibold text-blue-700 dark:text-blue-300">
-                {storeOptions.filter((s) => !s.isGlobal).length}
+                {isSuperAdmin
+                  ? storeOptions.filter((s) => !s.isGlobal).length
+                  : myBranchesQuery.data?.length ?? 1}
               </p>
             </article>
           )}
@@ -440,8 +455,8 @@ export function UsersPage() {
           </article>
         </div>
 
-        {/* Filtros por establecimiento (solo Super Administrador) */}
-        {isSuperAdmin && !usersQuery.isLoading && !usersQuery.isError && (
+        {/* Filtros por establecimiento / sede */}
+        {showGroupedByStore && !usersQuery.isLoading && !usersQuery.isError && (
           <div className="mb-5 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-1 flex-col gap-2 sm:flex-row sm:items-center">
               <div className="relative flex-1 max-w-sm">
@@ -460,7 +475,9 @@ export function UsersPage() {
                 onChange={(e) => setSelectedStoreFilter(e.target.value)}
                 className="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs sm:text-sm font-medium text-slate-800 focus:border-blue-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/70 dark:text-white dark:focus:bg-slate-800"
               >
-                <option value="ALL">Todos los establecimientos ({users.length})</option>
+                <option value="ALL">
+                  {isSuperAdmin ? `Todos los establecimientos (${users.length})` : `Todas las sedes (${users.length})`}
+                </option>
                 {storeOptions.map((opt) => (
                   <option key={opt.key} value={opt.key}>
                     {opt.name} ({opt.count})
@@ -488,7 +505,7 @@ export function UsersPage() {
           <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-center text-sm text-red-600 dark:border-red-800 dark:bg-red-500/10 dark:text-red-400">
             Error al cargar usuarios
           </div>
-        ) : isSuperAdmin ? (
+        ) : showGroupedByStore ? (
           groupedByStore.length === 0 ? (
             <div className="rounded-xl border border-slate-200 bg-slate-50/60 py-10 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-800/40 dark:text-slate-400">
               No se encontraron usuarios con los filtros aplicados.

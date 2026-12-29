@@ -8,7 +8,7 @@ import {
   type UserRecord,
   type CreateUserInput,
 } from '../../../services/api/users'
-import { listStores } from '../../../services/api/stores'
+import { listMyBranches, listStores } from '../../../services/api/stores'
 import { useUiStore } from '../../../store/ui-store'
 import {
   ALL_PAGES,
@@ -49,6 +49,12 @@ export function UserFormModal({ open, user, onClose }: Props) {
     queryKey: ['stores'],
     queryFn: listStores,
     enabled: open && isCurrentUserSuperAdmin,
+  })
+
+  const { data: myBranches = [] } = useQuery({
+    queryKey: ['my-branches'],
+    queryFn: listMyBranches,
+    enabled: open && !isCurrentUserSuperAdmin,
   })
 
   const [form, setForm] = useState({
@@ -189,7 +195,7 @@ export function UserFormModal({ open, user, onClose }: Props) {
   const handleChange = (field: string, value: string) => {
     setForm((prev) => {
       const next = { ...prev, [field]: value }
-      if (field === 'storeId') next.roleId = ''
+      if (field === 'storeId' && isCurrentUserSuperAdmin) next.roleId = ''
       return next
     })
   }
@@ -330,20 +336,40 @@ export function UserFormModal({ open, user, onClose }: Props) {
                     <option value="">Seleccionar establecimiento</option>
                     {stores.map((s) => (
                       <option key={s.id} value={s.id} disabled={!s.isActive}>
-                        {s.type === 'STORE' ? '🏪 ' : '💊 '}
+                        {s.type === 'RESTAURANT' ? '🍽️ ' : s.type === 'STORE' ? '🏪 ' : '💊 '}
                         {s.name} {!s.isActive && '(Inactiva)'}
                       </option>
                     ))}
                   </select>
                 </div>
               )
+            ) : myBranches.length > 1 ? (
+              <div>
+                <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                  Sede Asignada <span className="text-red-500">*</span>
+                </label>
+                <select
+                  value={form.storeId}
+                  onChange={(e) => handleChange('storeId', e.target.value)}
+                  className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-slate-600 dark:bg-slate-800 dark:text-white"
+                >
+                  {myBranches.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      📍 {b.branchName ? `${b.name} (${b.branchName})` : `${b.name} (Principal)`}
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-1 text-xs text-slate-400">
+                  Este usuario operará únicamente en la sede seleccionada.
+                </p>
+              </div>
             ) : (
               <div>
                 <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
                   Establecimiento Asignado
                 </label>
                 <div className="w-full rounded-md border border-slate-200 bg-slate-100 px-3 py-2 text-sm font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                  {currentUser?.storeType === 'STORE' ? '🏪 ' : '💊 '}
+                  {currentUser?.storeType === 'RESTAURANT' ? '🍽️ ' : currentUser?.storeType === 'STORE' ? '🏪 ' : '💊 '}
                   {currentUser?.storeName || 'Establecimiento actual'}
                 </div>
               </div>
