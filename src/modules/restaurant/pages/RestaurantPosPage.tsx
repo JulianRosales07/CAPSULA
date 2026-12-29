@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useReactToPrint } from 'react-to-print'
 import toast from 'react-hot-toast'
 import {
   closeTableOrder,
@@ -9,11 +10,13 @@ import {
   type RestaurantTableRecord,
 } from '../../../services/api/restaurant'
 import { getCurrentCashRegister } from '../../../services/api/cash-registers'
+import { useReceiptConfig } from '../../../hooks/useReceiptConfig'
 import { useUiStore } from '../../../store/ui-store'
 import { isAdminUser } from '../../../shared/utils/permissions'
 import { TableCard } from '../components/TableCard'
 import { TableManagerModal } from '../components/TableManagerModal'
 import { TableOrderView } from '../components/TableOrderView'
+import { KitchenTicket } from '../components/KitchenTicket'
 
 function money(value: number) {
   return new Intl.NumberFormat('es-CO', {
@@ -27,6 +30,14 @@ export function RestaurantPosPage() {
   const queryClient = useQueryClient()
   const user = useUiStore((s) => s.user)
   const isAdmin = isAdminUser(user)
+  const receiptConfig = useReceiptConfig()
+  const floorComandaRef = useRef<HTMLDivElement>(null)
+  const [comandaTable, setComandaTable] = useState<RestaurantTableRecord | null>(null)
+
+  const handlePrintFloorComanda = useReactToPrint({
+    contentRef: floorComandaRef,
+    documentTitle: `Comanda-${comandaTable?.name || 'Cocina'}`,
+  })
 
   const [selectedZone, setSelectedZone] = useState<string>('ALL')
   const [selectedTableId, setSelectedTableId] = useState<string | null>(null)
@@ -279,6 +290,13 @@ export function RestaurantPosPage() {
                 <>
                   <button
                     type="button"
+                    onClick={() => setComandaTable(selectedTable)}
+                    className="rounded-xl border border-orange-300 bg-orange-50 px-3 py-2 text-xs font-semibold text-orange-800 transition hover:bg-orange-100 dark:border-orange-500/35 dark:bg-orange-500/15 dark:text-orange-300"
+                  >
+                    🍳 Comanda
+                  </button>
+                  <button
+                    type="button"
                     disabled={markBillMutation.isPending}
                     onClick={() => markBillMutation.mutate(selectedTable)}
                     className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 transition hover:bg-amber-100 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-300"
@@ -306,6 +324,71 @@ export function RestaurantPosPage() {
                   </button>
                 </>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal rápido de Comanda desde el mapa de mesas */}
+      {comandaTable && comandaTable.activeOrder && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+          onClick={() => setComandaTable(null)}
+        >
+          <div
+            className="flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-2xl bg-white p-5 shadow-2xl dark:bg-slate-900"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <div>
+                <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                  🍳 Comanda · {comandaTable.name}
+                </h2>
+                <p className="text-xs text-slate-400">Ticket de cocina sin precios</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setComandaTable(null)}
+                className="text-slate-400 hover:text-slate-600"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="mb-4 flex-1 overflow-auto rounded-xl bg-slate-100 p-3 flex justify-center dark:bg-slate-800">
+              <KitchenTicket
+                ref={floorComandaRef}
+                storeName={receiptConfig.storeName || user?.storeName || undefined}
+                tableName={comandaTable.name}
+                zoneName={comandaTable.zone}
+                waiterName={comandaTable.activeOrder.waiterName || user?.fullName}
+                customerName={comandaTable.activeOrder.customerName || undefined}
+                orderNumber={comandaTable.activeOrder.id}
+                items={comandaTable.activeOrder.items.map((it) => ({
+                  name: it.name,
+                  quantity: it.quantity,
+                  unitLabel: it.unitLabel,
+                  note: it.note,
+                }))}
+                config={receiptConfig}
+              />
+            </div>
+
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setComandaTable(null)}
+                className="flex-1 rounded-xl border border-slate-200 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200"
+              >
+                Cerrar
+              </button>
+              <button
+                type="button"
+                onClick={() => handlePrintFloorComanda()}
+                className="flex-1 rounded-xl bg-orange-600 py-2 text-xs font-bold text-white hover:bg-orange-700"
+              >
+                🖨️ Imprimir Comanda
+              </button>
             </div>
           </div>
         </div>

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useReactToPrint } from 'react-to-print'
 import toast from 'react-hot-toast'
 import { Receipt } from '../../../components/Receipt'
+import { KitchenTicket, type KitchenTicketItem } from './KitchenTicket'
 import { listProducts, type Product } from '../../../services/api/products'
 import { listCustomers } from '../../../services/api/customers'
 import { createSale, type PaymentMethod, type Sale } from '../../../services/api/sales'
@@ -41,7 +42,9 @@ export function TableOrderView({
   const receiptConfig = useReceiptConfig()
   const receiptRef = useRef<HTMLDivElement>(null)
   const preCheckRef = useRef<HTMLDivElement>(null)
+  const kitchenTicketRef = useRef<HTMLDivElement>(null)
 
+  const initialSavedItems = useMemo(() => table?.activeOrder?.items ?? [], [table?.activeOrder?.items])
   const [items, setItems] = useState<RestaurantOrderItem[]>(() => table?.activeOrder?.items ?? [])
   const [customerName, setCustomerName] = useState(table?.activeOrder?.customerName ?? '')
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(
@@ -55,6 +58,8 @@ export function TableOrderView({
   const [autoPrint, setAutoPrint] = useState(receiptConfig.autoPrint ?? true)
   const [completedSale, setCompletedSale] = useState<Sale | null>(null)
   const [showReceiptModal, setShowReceiptModal] = useState(false)
+  const [showComandaModal, setShowComandaModal] = useState(false)
+  const [comandaMode, setComandaMode] = useState<'ALL' | 'NEW_ONLY'>('ALL')
 
   const { data: products = [], isLoading: loadingProducts } = useQuery({
     queryKey: ['products'],
@@ -167,21 +172,71 @@ export function TableOrderView({
     setItems((prev) => prev.map((it, i) => (i === index ? { ...it, note } : it)))
   }
 
+  // Calcula los platos nuevos agregados respecto a lo que ya estaba guardado en la mesa
+  const newlyAddedItems = useMemo<KitchenTicketItem[]>(() => {
+    if (initialSavedItems.length === 0) return []
+    const prevQtyMap = new Map<string, number>()
+    for (const prev of initialSavedItems) {
+      const k = `${prev.productId}-${prev.unitFactor}-${(prev.note ?? '').trim()}`
+      prevQtyMap.set(k, (prevQtyMap.get(k) ?? 0) + prev.quantity)
+    }
+    const diff: KitchenTicketItem[] = []
+    for (const curr of items) {
+      const k = `${curr.productId}-${curr.unitFactor}-${(curr.note ?? '').trim()}`
+      const prevQty = prevQtyMap.get(k) ?? 0
+      if (curr.quantity > prevQty) {
+        diff.push({
+          name: curr.name,
+          quantity: curr.quantity - prevQty,
+          unitLabel: curr.unitLabel,
+          note: curr.note,
+        })
+      }
+    }
+    return diff
+  }, [initialSavedItems, items])
+
+  const comandaItems: KitchenTicketItem[] = useMemo(() => {
+    if (comandaMode === 'NEW_ONLY' && newlyAddedItems.length > 0) {
+      return newlyAddedItems
+    }
+    return items.map((it) => ({
+      name: it.name,
+      quantity: it.quantity,
+      unitLabel: it.unitLabel,
+      note: it.note,
+    }))
+  }, [comandaMode, newlyAddedItems, items])
+
+  const handlePrintKitchenTicket = useReactToPrint({
+    contentRef: kitchenTicketRef,
+    documentTitle: `Comanda-${table?.name || 'Cocina'}`,
+  })
+
   const saveOrderMutation = useMutation({
-    mutationFn: async (status: 'OPEN' | 'BILL_REQUESTED') => {
+    mutationFn: async (params: { status: 'OPEN' | 'BILL_REQUESTED'; printComanda?: boolean }) => {
       if (!table) return null
       return upsertTableOrder(table.id, {
         items,
         customerId: selectedCustomerId,
         customerName: customerName.trim() || null,
-        status,
+        status: params.status,
       })
     },
-    onSuccess: (_res, status) => {
+    onSuccess: (_res, params) => {
       queryClient.invalidateQueries({ queryKey: ['restaurant-tables'] })
       if (items.length === 0) {
         toast.success(`${table?.name} liberada`)
-      } else if (status === 'BILL_REQUESTED') {
+        onBack()
+        return
+      }
+      if (params.printComanda) {
+        toast.success(`Pedido guardado en ${table?.name} — imprimiendo comanda`)
+        setComandaMode(newlyAddedItems.length > 0 ? 'NEW_ONLY' : 'ALL')
+        setShowComandaModal(true)
+        return
+      }
+      if (params.status === 'BILL_REQUESTED') {
         toast.success(`${table?.name} marcada como "Cuenta pedida"`)
       } else {
         toast.success(`Pedido guardado en ${table?.name}`)
@@ -294,21 +349,33 @@ export function TableOrderView({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {items.length > 0 && (
-            <button
-              type="button"
-              onClick={() => handlePrintPreCheck()}
-              className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-200"
-            >
-              🖨️ Pre-cuenta
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setComandaMode(newlyAddedItems.length > 0 ? 'NEW_ONLY' : 'ALL')
+                  setShowComandaModal(true)
+                }}
+                className="rounded-xl border border-orange-300 bg-orange-50 px-3 py-1.5 text-xs font-semibold text-orange-800 transition hover:bg-orange-100 dark:border-orange-500/35 dark:bg-orange-500/15 dark:text-orange-300"
+              >
+                🍳 Comanda cocina
+              </button>
+              <button
+                type="button"
+                onClick={() => handlePrintPreCheck()}
+                className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-200"
+              >
+                🖨️ Pre-cuenta
+              </button>
+            </>
           )}
           {table && (
             <button
               type="button"
               disabled={saveOrderMutation.isPending}
-              onClick={() => saveOrderMutation.mutate('BILL_REQUESTED')}
+              onClick={() => saveOrderMutation.mutate({ status: 'BILL_REQUESTED' })}
               className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-300"
             >
               🧾 Pedir cuenta
@@ -605,10 +672,10 @@ export function TableOrderView({
                 <button
                   type="button"
                   disabled={saveOrderMutation.isPending}
-                  onClick={() => saveOrderMutation.mutate('OPEN')}
-                  className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-bold text-slate-800 transition hover:bg-slate-50 dark:border-white/15 dark:bg-white/[0.05] dark:text-white dark:hover:bg-white/10"
+                  onClick={() => saveOrderMutation.mutate({ status: 'OPEN', printComanda: items.length > 0 })}
+                  className="rounded-xl border border-orange-300 bg-orange-50 px-3 py-2.5 text-xs font-bold text-orange-800 transition hover:bg-orange-100 dark:border-orange-500/35 dark:bg-orange-500/15 dark:text-orange-300"
                 >
-                  {saveOrderMutation.isPending ? 'Guardando…' : '💾 Guardar cuenta'}
+                  {saveOrderMutation.isPending ? 'Guardando…' : '🍳 Guardar y Comanda'}
                 </button>
               )}
               <button
@@ -620,6 +687,16 @@ export function TableOrderView({
                 {checkoutMutation.isPending ? 'Cobrando…' : table ? 'Cobrar Mesa' : 'Cobrar Venta'}
               </button>
             </div>
+            {table && (
+              <button
+                type="button"
+                disabled={saveOrderMutation.isPending}
+                onClick={() => saveOrderMutation.mutate({ status: 'OPEN', printComanda: false })}
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:bg-white/10"
+              >
+                Solo guardar cuenta (sin imprimir comanda)
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -650,6 +727,99 @@ export function TableOrderView({
           <p className="text-center text-[10px] mt-3">Documento informativo — No válido como factura</p>
         </div>
       </div>
+
+      {/* Modal de Comanda de Cocina */}
+      {showComandaModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+          onClick={() => setShowComandaModal(false)}
+        >
+          <div
+            className="flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-2xl bg-white p-5 shadow-2xl dark:bg-slate-900"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <div>
+                <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                  🍳 Comanda de Cocina
+                </h2>
+                <p className="text-xs text-slate-400">
+                  Ticket sin precios para preparación en cocina
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowComandaModal(false)}
+                className="text-slate-400 hover:text-slate-600"
+              >
+                ✕
+              </button>
+            </div>
+
+            {newlyAddedItems.length > 0 && (
+              <div className="mb-3 flex rounded-xl bg-slate-100 p-1 text-xs dark:bg-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setComandaMode('NEW_ONLY')}
+                  className={`flex-1 rounded-lg py-1.5 font-semibold transition ${
+                    comandaMode === 'NEW_ONLY'
+                      ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-700 dark:text-white'
+                      : 'text-slate-500 dark:text-slate-400'
+                  }`}
+                >
+                  Solo nuevos ({newlyAddedItems.reduce((s, i) => s + i.quantity, 0)})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setComandaMode('ALL')}
+                  className={`flex-1 rounded-lg py-1.5 font-semibold transition ${
+                    comandaMode === 'ALL'
+                      ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-700 dark:text-white'
+                      : 'text-slate-500 dark:text-slate-400'
+                  }`}
+                >
+                  Pedido completo ({items.reduce((s, i) => s + i.quantity, 0)})
+                </button>
+              </div>
+            )}
+
+            <div className="mb-4 flex-1 overflow-auto rounded-xl bg-slate-100 p-3 flex justify-center dark:bg-slate-800">
+              <KitchenTicket
+                ref={kitchenTicketRef}
+                storeName={receiptConfig.storeName || user?.storeName || undefined}
+                tableName={table?.name || 'Venta rápida'}
+                zoneName={table?.zone}
+                waiterName={table?.activeOrder?.waiterName || user?.fullName}
+                customerName={customerName.trim() || undefined}
+                orderNumber={table?.activeOrder?.id}
+                isAddition={comandaMode === 'NEW_ONLY' && newlyAddedItems.length > 0}
+                items={comandaItems}
+                config={receiptConfig}
+              />
+            </div>
+
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowComandaModal(false)
+                  onBack()
+                }}
+                className="flex-1 rounded-xl border border-slate-200 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200"
+              >
+                Volver al salón
+              </button>
+              <button
+                type="button"
+                onClick={() => handlePrintKitchenTicket()}
+                className="flex-1 rounded-xl bg-orange-600 py-2 text-xs font-bold text-white hover:bg-orange-700"
+              >
+                🖨️ Imprimir Comanda
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Modal de recibo al cobrar */}
       {showReceiptModal && completedSale && (
