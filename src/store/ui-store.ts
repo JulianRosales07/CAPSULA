@@ -12,7 +12,7 @@ export type AuthUser = {
   role: string
   storeId?: string | null
   storeName?: string | null
-  storeType?: 'PHARMACY' | 'STORE' | null
+  storeType?: 'PHARMACY' | 'STORE' | 'RESTAURANT' | null
   hasReservations?: boolean
   subscriptionStatus?: SubscriptionStatus | null
   trialEndsAt?: string | null

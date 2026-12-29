@@ -10,6 +10,7 @@ export function useStoreContext() {
     storeType,
     isPharmacy: storeType === 'PHARMACY',
     isStore: storeType === 'STORE',
+    isRestaurant: storeType === 'RESTAURANT',
     hasReservations: Boolean(user?.hasReservations),
     labels,
     storeTerm: labels.storeTerm,

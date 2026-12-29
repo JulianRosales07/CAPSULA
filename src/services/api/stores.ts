@@ -1,6 +1,6 @@
 import { apiClient } from './client';
 
-export type StoreType = 'PHARMACY' | 'STORE';
+export type StoreType = 'PHARMACY' | 'STORE' | 'RESTAURANT';
 export type SubscriptionStatus = 'TRIAL' | 'ACTIVE' | 'EXPIRED' | 'SUSPENDED';
 
 export type StoreRecord = {

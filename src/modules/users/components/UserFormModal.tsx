@@ -30,6 +30,7 @@ const STATUS_OPTIONS = [
 
 const PHARMACY_ROLES = ['Administrador de Drogueria', 'Cajero']
 const STORE_ROLES = ['Administrador de Tienda', 'Vendedor']
+const RESTAURANT_ROLES = ['Administrador de Restaurante', 'Mesero']
 const SUPER_ADMIN_ROLE_NAME = 'Super Administrador'
 
 export function UserFormModal({ open, user, onClose }: Props) {
@@ -73,14 +74,17 @@ export function UserFormModal({ open, user, onClose }: Props) {
     : currentUser?.storeType ?? null
 
   const filteredRoles = useMemo(() => {
+    const rolesForType = (t: string | null) =>
+      t === 'RESTAURANT' ? RESTAURANT_ROLES : t === 'STORE' ? STORE_ROLES : PHARMACY_ROLES
+
     if (isCurrentUserSuperAdmin) {
       if (!selectedStoreType) return roles // Sin tienda seleccionada, mostrar todos los roles
-      const allowedNames = selectedStoreType === 'PHARMACY' ? PHARMACY_ROLES : STORE_ROLES
+      const allowedNames = rolesForType(selectedStoreType)
       return roles.filter((r) => allowedNames.includes(r.name) || r.name === SUPER_ADMIN_ROLE_NAME)
     } else {
-      // Para Administrador de Droguería o Tienda
+      // Para Administrador de Droguería, Tienda o Restaurante
       const currentStoreType = currentUser?.storeType ?? 'PHARMACY'
-      const allowedNames = currentStoreType === 'PHARMACY' ? PHARMACY_ROLES : STORE_ROLES
+      const allowedNames = rolesForType(currentStoreType)
       return roles.filter((r) => allowedNames.includes(r.name))
     }
   }, [roles, isCurrentUserSuperAdmin, selectedStoreType, currentUser?.storeType])

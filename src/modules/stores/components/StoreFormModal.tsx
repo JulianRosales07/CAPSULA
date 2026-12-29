@@ -24,7 +24,7 @@ export function StoreFormModal({ open, store, onClose }: Props) {
     address: '',
     phone: '',
     email: '',
-    type: 'PHARMACY' as 'PHARMACY' | 'STORE',
+    type: 'PHARMACY' as 'PHARMACY' | 'STORE' | 'RESTAURANT',
     isActive: true,
     hasReservations: false,
     subscriptionStatus: 'TRIAL' as 'TRIAL' | 'ACTIVE' | 'EXPIRED' | 'SUSPENDED',
@@ -173,6 +173,7 @@ export function StoreFormModal({ open, store, onClose }: Props) {
               >
                 <option value="PHARMACY">💊 Droguería / Farmacia</option>
                 <option value="STORE">🏪 Tienda General / Comercio</option>
+                <option value="RESTAURANT">🍽️ Restaurante / Bar</option>
               </select>
             </div>
 

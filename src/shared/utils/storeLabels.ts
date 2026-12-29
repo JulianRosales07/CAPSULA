@@ -1,4 +1,4 @@
-export type StoreType = 'PHARMACY' | 'STORE';
+export type StoreType = 'PHARMACY' | 'STORE' | 'RESTAURANT';
 
 export type StoreLabels = {
   storeTerm: string;
@@ -25,6 +25,14 @@ export const LABELS_BY_STORE_TYPE: Record<StoreType, StoreLabels> = {
     operatorRole: 'Vendedor',
     operatorRolePlural: 'Vendedores',
     iconEmoji: '🏪',
+  },
+  RESTAURANT: {
+    storeTerm: 'Restaurante',
+    storeTermPlural: 'Restaurantes',
+    adminRole: 'Administrador de Restaurante',
+    operatorRole: 'Mesero',
+    operatorRolePlural: 'Meseros',
+    iconEmoji: '🍽️',
   },
 };
 

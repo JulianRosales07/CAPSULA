@@ -9,7 +9,7 @@ export type LoginResponse = {
     role: string;
     storeId?: string | null;
     storeName?: string | null;
-    storeType?: 'PHARMACY' | 'STORE' | null;
+    storeType?: 'PHARMACY' | 'STORE' | 'RESTAURANT' | null;
   };
   accessToken: string;
   refreshToken: string;

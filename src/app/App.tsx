@@ -5,6 +5,7 @@ import { LoginPage } from '../modules/auth/pages/LoginPage'
 import { DashboardPage } from '../modules/dashboard/pages/DashboardPage'
 import { InventoryPage } from '../modules/inventory/pages/InventoryPage'
 import { PosPage } from '../modules/pos/pages/PosPage'
+import { RestaurantPosPage } from '../modules/restaurant/pages/RestaurantPosPage'
 import { InvoicesPage } from '../modules/invoices/pages/InvoicesPage'
 import { AccountingPage } from '../modules/accounting/pages/AccountingPage'
 import { CustomersPage } from '../modules/customers/pages/CustomersPage'
@@ -152,7 +153,7 @@ export function App() {
           path="/pos"
           element={
             <BusinessRoute>
-              <PosPage />
+              {user?.storeType === 'RESTAURANT' ? <RestaurantPosPage /> : <PosPage />}
             </BusinessRoute>
           }
         />

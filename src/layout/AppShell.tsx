@@ -115,19 +115,24 @@ export function AppShell() {
 
   const isSuperAdmin = user?.role === SUPER_ADMIN_ROLE
   const isOperator = user?.role ? OPERATOR_ROLES.includes(user.role) : false
-  const { storeTerm, hasReservations } = useStoreContext()
+  const { storeTerm, hasReservations, isRestaurant } = useStoreContext()
   const baseGroups = isSuperAdmin ? superAdminGroups : isOperator ? cashierGroups : businessGroups
 
   const groups = useMemo(() => {
     const permissions = effectivePermissions(user)
     const canSeeReservas = isSuperAdmin || hasReservations
 
+    const normalizeItem = (item: NavItem): NavItem =>
+      isRestaurant && item.path === '/pos' ? { ...item, label: 'Mesas / POS' } : item
+
     if (isSuperAdmin || !permissions) {
-      if (canSeeReservas) return baseGroups
+      if (canSeeReservas) {
+        return baseGroups.map((group) => ({ ...group, items: group.items.map(normalizeItem) }))
+      }
       return baseGroups
         .map((group) => ({
           ...group,
-          items: group.items.filter((item) => item.path !== '/reservas'),
+          items: group.items.filter((item) => item.path !== '/reservas').map(normalizeItem),
         }))
         .filter((group) => group.items.length > 0)
     }
@@ -136,12 +141,12 @@ export function AppShell() {
     return baseGroups
       .map((group) => ({
         ...group,
-        items: group.items.filter(
-          (item) => allowedSet.has(item.path) && (item.path !== '/reservas' || canSeeReservas),
-        ),
+        items: group.items
+          .filter((item) => allowedSet.has(item.path) && (item.path !== '/reservas' || canSeeReservas))
+          .map(normalizeItem),
       }))
       .filter((group) => group.items.length > 0)
-  }, [baseGroups, isSuperAdmin, user, hasReservations])
+  }, [baseGroups, isSuperAdmin, user, hasReservations, isRestaurant])
 
   const { data: summary } = useQuery({
     queryKey: ['dashboard-summary'],

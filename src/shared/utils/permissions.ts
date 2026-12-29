@@ -7,21 +7,24 @@
 export const SUPER_ADMIN_ROLE = 'Super Administrador'
 export const PHARMACY_ADMIN_ROLE = 'Administrador de Drogueria'
 export const STORE_ADMIN_ROLE = 'Administrador de Tienda'
+export const RESTAURANT_ADMIN_ROLE = 'Administrador de Restaurante'
 export const LEGACY_ADMIN_ROLE = 'Administrador'
 
 export const CASHIER_ROLE = 'Cajero'
 export const SELLER_ROLE = 'Vendedor'
+export const WAITER_ROLE = 'Mesero'
 
 /** Roles administrativos del sistema */
 export const ADMIN_ROLES = [
   SUPER_ADMIN_ROLE,
   PHARMACY_ADMIN_ROLE,
   STORE_ADMIN_ROLE,
+  RESTAURANT_ADMIN_ROLE,
   LEGACY_ADMIN_ROLE,
 ]
 
-/** Roles de operación (caja/venta) */
-export const OPERATOR_ROLES = [CASHIER_ROLE, SELLER_ROLE]
+/** Roles de operación (caja/venta/mesero) */
+export const OPERATOR_ROLES = [CASHIER_ROLE, SELLER_ROLE, WAITER_ROLE]
 
 /** Verifica si un usuario tiene rol administrativo */
 export function isAdminUser(user: { role?: string } | null | undefined): boolean {
