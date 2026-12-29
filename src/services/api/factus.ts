@@ -24,6 +24,7 @@ export async function emitFactusInvoice(
   const { data } = await apiClient.post<{ success: boolean; data: FactusEmitResult }>(
     `/factus/sales/${saleId}/emit`,
     options ?? {},
+    { timeout: 65000 },
   )
   return data.data
 }
@@ -32,6 +33,7 @@ export async function retryFactusInvoice(saleId: string): Promise<FactusEmitResu
   const { data } = await apiClient.post<{ success: boolean; data: FactusEmitResult }>(
     `/factus/sales/${saleId}/retry`,
     {},
+    { timeout: 65000 },
   )
   return data.data
 }
@@ -40,7 +42,7 @@ export async function emitFactusCreditNote(saleId: string, reason: string) {
   const { data } = await apiClient.post<{
     success: boolean
     data: { estado_factura: string; nota_credito_numero: string | null; nota_credito_cufe: string | null }
-  }>(`/factus/sales/${saleId}/credit-note`, { reason })
+  }>(`/factus/sales/${saleId}/credit-note`, { reason }, { timeout: 65000 })
   return data.data
 }
 
