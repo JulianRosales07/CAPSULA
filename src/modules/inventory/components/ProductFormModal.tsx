@@ -14,6 +14,8 @@ import {
   deleteProductUnit,
   type Product,
 } from '../../../services/api/products'
+import { createSetting, listSettings, updateSetting } from '../../../services/api/settings'
+import { useStoreContext } from '../../../hooks/useStoreContext'
 
 function money(value: number) {
   return new Intl.NumberFormat('es-CO', {
@@ -45,11 +47,38 @@ type ProductFormModalProps = {
 
 export function ProductFormModal({ open, product, onClose }: ProductFormModalProps) {
   const queryClient = useQueryClient()
+  const { isRestaurant } = useStoreContext()
   const isEditing = Boolean(product)
   const [showNewCategory, setShowNewCategory] = useState(false)
   const [newCategoryName, setNewCategoryName] = useState('')
 
   const [hasPresentations, setHasPresentations] = useState(false)
+
+  const settingsQuery = useQuery({
+    queryKey: ['settings'],
+    queryFn: listSettings,
+    enabled: open,
+  })
+  const dbSettings = settingsQuery.data ?? []
+  const costSetting = dbSettings.find((s) => s.key === 'requireProductCost')
+  const requireCost = costSetting ? costSetting.value === 'true' : !isRestaurant
+
+  const toggleRequireCostMutation = useMutation({
+    mutationFn: async (nextVal: boolean) => {
+      if (costSetting) {
+        await updateSetting('requireProductCost', nextVal ? 'true' : 'false')
+      } else {
+        await createSetting('requireProductCost', nextVal ? 'true' : 'false')
+      }
+      return nextVal
+    },
+    onSuccess: (nextVal) => {
+      queryClient.invalidateQueries({ queryKey: ['settings'] })
+      toast.success(
+        nextVal ? 'Costo obligatorio activado' : 'Costo obligatorio desactivado',
+      )
+    },
+  })
 
   const { register, handleSubmit, reset, formState, setValue, watch } = useForm<ProductFormValues>({
     defaultValues: {
@@ -138,7 +167,7 @@ export function ProductFormModal({ open, product, onClose }: ProductFormModalPro
         name: values.name.trim(),
         description: values.description.trim() || undefined,
         categoryId: values.categoryId || null,
-        cost: Number(values.cost),
+        cost: Number.isFinite(Number(values.cost)) ? Math.max(0, Number(values.cost)) : 0,
         price: Number(values.price),
         minStock: Number(values.minStock),
         isActive: values.isActive,
@@ -417,15 +446,28 @@ export function ProductFormModal({ open, product, onClose }: ProductFormModalPro
             </div>
 
             <label className="block">
-              <span className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-200">
-                Costo *
-              </span>
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <span className="block text-sm font-medium text-slate-700 dark:text-slate-200">
+                  Costo {requireCost ? '*' : '(opcional)'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => toggleRequireCostMutation.mutate(!requireCost)}
+                  className="text-[11px] font-medium text-blue-600 hover:underline dark:text-blue-400"
+                >
+                  {requireCost ? 'Hacer opcional' : 'Hacer obligatorio'}
+                </button>
+              </div>
               <input
                 type="number"
                 step="0.01"
                 min="0"
                 className="w-full rounded-md border border-slate-200 bg-slate-50 px-3 py-2 focus:border-blue-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                {...register('cost', { required: true, min: 0, valueAsNumber: true })}
+                {...register('cost', {
+                  required: requireCost,
+                  min: 0,
+                  valueAsNumber: true,
+                })}
               />
             </label>
 

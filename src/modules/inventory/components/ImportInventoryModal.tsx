@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import {
   downloadInventoryTemplate,
@@ -7,6 +7,8 @@ import {
   type ParseResult,
 } from '../../../services/excel/inventoryTemplate'
 import { importInventoryRows, type ImportSummary } from '../../../services/excel/importInventory'
+import { createSetting, listSettings, updateSetting } from '../../../services/api/settings'
+import { useStoreContext } from '../../../hooks/useStoreContext'
 
 type ImportInventoryModalProps = {
   open: boolean
@@ -17,16 +19,69 @@ type Step = 'select' | 'preview' | 'importing' | 'done'
 
 export function ImportInventoryModal({ open, onClose }: ImportInventoryModalProps) {
   const queryClient = useQueryClient()
+  const { isRestaurant } = useStoreContext()
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const [step, setStep] = useState<Step>('select')
+  const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [fileName, setFileName] = useState('')
   const [parseResult, setParseResult] = useState<ParseResult | null>(null)
   const [progress, setProgress] = useState({ done: 0, total: 0 })
   const [summary, setSummary] = useState<ImportSummary | null>(null)
 
+  const { data: dbSettings = [] } = useQuery({
+    queryKey: ['settings'],
+    queryFn: listSettings,
+    enabled: open,
+  })
+
+  const costSetting = dbSettings.find((s) => s.key === 'requireProductCost')
+  const defaultRequireCost = costSetting
+    ? costSetting.value === 'true'
+    : !isRestaurant
+
+  const [requireCost, setRequireCost] = useState<boolean>(defaultRequireCost)
+
+  useEffect(() => {
+    setRequireCost(defaultRequireCost)
+  }, [defaultRequireCost])
+
+  const toggleRequireCostMutation = useMutation({
+    mutationFn: async (nextVal: boolean) => {
+      if (costSetting) {
+        await updateSetting('requireProductCost', nextVal ? 'true' : 'false')
+      } else {
+        await createSetting('requireProductCost', nextVal ? 'true' : 'false')
+      }
+      return nextVal
+    },
+    onSuccess: (nextVal) => {
+      queryClient.invalidateQueries({ queryKey: ['settings'] })
+      toast.success(
+        nextVal
+          ? 'Costo obligatorio activado para el inventario'
+          : 'Costo obligatorio desactivado (se permite costo en $0)',
+      )
+    },
+  })
+
+  const handleToggleRequireCost = async () => {
+    const next = !requireCost
+    setRequireCost(next)
+    toggleRequireCostMutation.mutate(next)
+    if (selectedFile && step === 'preview') {
+      try {
+        const result = await parseInventoryFile(selectedFile, { requireCost: next })
+        setParseResult(result)
+      } catch {
+        // ignore
+      }
+    }
+  }
+
   const resetState = () => {
     setStep('select')
+    setSelectedFile(null)
     setFileName('')
     setParseResult(null)
     setProgress({ done: 0, total: 0 })
@@ -43,9 +98,10 @@ export function ImportInventoryModal({ open, onClose }: ImportInventoryModalProp
     const file = e.target.files?.[0]
     if (!file) return
 
+    setSelectedFile(file)
     setFileName(file.name)
     try {
-      const result = await parseInventoryFile(file)
+      const result = await parseInventoryFile(file, { requireCost })
       setParseResult(result)
       setStep('preview')
     } catch (error) {
@@ -85,6 +141,37 @@ export function ImportInventoryModal({ open, onClose }: ImportInventoryModalProp
         </div>
 
         <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
+          {/* Switch: Exigir costo obligatorio (activable / desactivable) */}
+          {(step === 'select' || step === 'preview') && (
+            <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-3 dark:border-slate-700 dark:bg-slate-800/60">
+              <div>
+                <p className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-white">
+                  Exigir costo obligatorio
+                </p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  {requireCost
+                    ? 'Activado: cada producto debe tener un costo mayor a $0.'
+                    : 'Desactivado: permite importar platos o productos sin costo ($0 o vacío).'}
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={requireCost}
+                onClick={handleToggleRequireCost}
+                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition ${
+                  requireCost ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-600'
+                }`}
+              >
+                <span
+                  className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition ${
+                    requireCost ? 'translate-x-6' : 'translate-x-1'
+                  }`}
+                />
+              </button>
+            </div>
+          )}
+
           {step === 'select' && (
             <div className="space-y-4 sm:space-y-5">
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 sm:p-4 dark:border-slate-700 dark:bg-slate-800/60">

@@ -183,7 +183,11 @@ function getRawValue(raw: Record<string, unknown>, ...candidates: string[]): unk
  * Lee un archivo .xlsx/.xls y devuelve las filas de productos parseadas,
  * junto con errores de validación básica (fila por fila, sin abortar todo el archivo).
  */
-export async function parseInventoryFile(file: File): Promise<ParseResult> {
+export async function parseInventoryFile(
+  file: File,
+  options?: { requireCost?: boolean },
+): Promise<ParseResult> {
+  const requireCost = options?.requireCost ?? true
   const buffer = await file.arrayBuffer()
   const workbook = XLSX.read(buffer, { type: 'array' })
   const sheetName = workbook.SheetNames.includes('Productos')
@@ -223,7 +227,7 @@ export async function parseInventoryFile(file: File): Promise<ParseResult> {
       errors.push({ rowNumber, message: `SKU duplicado en el archivo: ${sku}` })
       return
     }
-    if (!cost || cost < 0) {
+    if (cost < 0 || (requireCost && !cost)) {
       errors.push({ rowNumber, message: 'Costo inválido' })
       return
     }
