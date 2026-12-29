@@ -73,6 +73,7 @@ const businessGroups: NavGroup[] = [
     title: 'Administración',
     items: [
       { label: 'Usuarios', path: '/usuarios', icon: UsersIcon },
+      { label: 'Roles y Permisos', path: '/roles', icon: ShieldIcon },
       { label: 'Auditoría', path: '/auditoria', icon: ShieldIcon },
     ],
   },

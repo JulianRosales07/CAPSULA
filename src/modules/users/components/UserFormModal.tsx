@@ -30,7 +30,7 @@ const STATUS_OPTIONS = [
 
 const PHARMACY_ROLES = ['Administrador de Drogueria', 'Cajero']
 const STORE_ROLES = ['Administrador de Tienda', 'Vendedor']
-const RESTAURANT_ROLES = ['Administrador de Restaurante', 'Mesero']
+const RESTAURANT_ROLES = ['Administrador de Restaurante', 'Caja', 'Mesero']
 const SUPER_ADMIN_ROLE_NAME = 'Super Administrador'
 
 export function UserFormModal({ open, user, onClose }: Props) {

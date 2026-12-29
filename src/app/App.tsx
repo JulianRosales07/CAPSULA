@@ -19,6 +19,7 @@ import { CashRegisterPage } from '../modules/cash-register/pages/CashRegisterPag
 import { SubscriptionPage } from '../modules/subscription/pages/SubscriptionPage'
 import { ReservationsPage } from '../modules/reservations/pages/ReservationsPage'
 import { AuditPage } from '../modules/audit/pages/AuditPage'
+import { RolesPage } from '../modules/roles/pages/RolesPage'
 import { useUiStore } from '../store/ui-store'
 import {
   OPERATOR_ALLOWED_PATHS,
@@ -212,6 +213,14 @@ export function App() {
           element={
             <AdminRoute>
               <AuditPage />
+            </AdminRoute>
+          }
+        />
+        <Route
+          path="/roles"
+          element={
+            <AdminRoute>
+              <RolesPage />
             </AdminRoute>
           }
         />

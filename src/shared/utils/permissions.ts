@@ -11,6 +11,7 @@ export const RESTAURANT_ADMIN_ROLE = 'Administrador de Restaurante'
 export const LEGACY_ADMIN_ROLE = 'Administrador'
 
 export const CASHIER_ROLE = 'Cajero'
+export const RESTAURANT_CASHIER_ROLE = 'Caja'
 export const SELLER_ROLE = 'Vendedor'
 export const WAITER_ROLE = 'Mesero'
 
@@ -24,7 +25,7 @@ export const ADMIN_ROLES = [
 ]
 
 /** Roles de operación (caja/venta/mesero) */
-export const OPERATOR_ROLES = [CASHIER_ROLE, SELLER_ROLE, WAITER_ROLE]
+export const OPERATOR_ROLES = [CASHIER_ROLE, RESTAURANT_CASHIER_ROLE, SELLER_ROLE, WAITER_ROLE]
 
 /** Verifica si un usuario tiene rol administrativo */
 export function isAdminUser(user: { role?: string } | null | undefined): boolean {
@@ -47,6 +48,7 @@ export const ALL_PAGES = [
   { key: '/reportes', label: 'Reportes', icon: '📈' },
   { key: '/configuracion', label: 'Configuración', icon: '⚙️' },
   { key: '/usuarios', label: 'Usuarios', icon: '👥' },
+  { key: '/roles', label: 'Roles y Permisos', icon: '🔐' },
   { key: '/auditoria', label: 'Auditoría', icon: '🛡️' },
   { key: '/suscripcion', label: 'Suscripción', icon: '✨' },
 ] as const
@@ -56,7 +58,7 @@ export const ALL_PAGES = [
  * permisos guardado en base de datos no las incluya (se agregaron después de
  * que el usuario fue creado).
  */
-const IMPLICIT_ADMIN_PAGES = ['/dashboard', '/suscripcion', '/reservas', '/auditoria']
+const IMPLICIT_ADMIN_PAGES = ['/dashboard', '/suscripcion', '/reservas', '/auditoria', '/roles']
 
 export const ADMIN_DEFAULT_PAGES = ALL_PAGES.map((p) => p.key as string)
 
