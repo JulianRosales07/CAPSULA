@@ -55,15 +55,6 @@ export type Sale = {
   payment_method_2?: PaymentMethod | null;
   amount_paid_1?: number | null;
   amount_paid_2?: number | null;
-  numero_factura?: string | null;
-  cufe?: string | null;
-  estado_factura?: 'PENDIENTE' | 'APROBADA' | 'ERROR' | 'ANULADA' | null;
-  url_pdf?: string | null;
-  url_qr?: string | null;
-  fecha_factura?: string | null;
-  error_factura?: string | null;
-  nota_credito_numero?: string | null;
-  nota_credito_cufe?: string | null;
   created_at: string;
   customers?: { full_name: string } | null;
   users?: { full_name: string } | null;
