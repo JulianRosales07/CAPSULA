@@ -22,6 +22,7 @@ export function StoresPage() {
   const queryClient = useQueryClient()
   const [modalOpen, setModalOpen] = useState(false)
   const [editingStore, setEditingStore] = useState<StoreRecord | null>(null)
+  const [parentStoreForBranch, setParentStoreForBranch] = useState<StoreRecord | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [extendingId, setExtendingId] = useState<string | null>(null)
 
@@ -30,7 +31,34 @@ export function StoresPage() {
     queryFn: listStores,
   })
 
-  const stores = storesQuery.data ?? []
+  const rawStores = storesQuery.data ?? []
+
+  // Ordenar agrupando cada sede hija directamente debajo de su establecimiento principal
+  const { stores, branchCountByParent } = useMemo(() => {
+    const mains = rawStores.filter((s) => !s.parentStoreId)
+    const childrenByParent = new Map<string, StoreRecord[]>()
+    for (const s of rawStores) {
+      if (s.parentStoreId) {
+        const list = childrenByParent.get(s.parentStoreId) ?? []
+        list.push(s)
+        childrenByParent.set(s.parentStoreId, list)
+      }
+    }
+
+    const ordered: StoreRecord[] = []
+    const counts = new Map<string, number>()
+    for (const main of mains) {
+      ordered.push(main)
+      const children = childrenByParent.get(main.id) ?? []
+      counts.set(main.id, children.length)
+      ordered.push(...children)
+    }
+    // Agregar cualquier sede huérfana por seguridad
+    for (const s of rawStores) {
+      if (!ordered.some((o) => o.id === s.id)) ordered.push(s)
+    }
+    return { stores: ordered, branchCountByParent: counts }
+  }, [rawStores])
 
   const stats = useMemo(() => {
     const total = stores.length
@@ -93,15 +121,35 @@ export function StoresPage() {
       {
         header: 'Nombre',
         accessorKey: 'name',
-        cell: ({ row }) => (
-          <div>
-            <p className="font-medium text-slate-900 dark:text-white">
-              {row.original.type === 'STORE' ? '🏪 ' : '💊 '}
-              {row.original.name}
-            </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">NIT: {row.original.nit || 'No definido'}</p>
-          </div>
-        ),
+        cell: ({ row }) => {
+          const s = row.original
+          const icon = s.type === 'RESTAURANT' ? '🍽️ ' : s.type === 'STORE' ? '🏪 ' : '💊 '
+          const childCount = !s.parentStoreId ? (branchCountByParent.get(s.id) ?? 0) : 0
+          return (
+            <div className={s.parentStoreId ? 'pl-5 border-l-2 border-blue-200 dark:border-blue-500/40' : ''}>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <p className="font-medium text-slate-900 dark:text-white">
+                  {s.parentStoreId ? '↳ ' : icon}
+                  {s.name}
+                </p>
+                {s.parentStoreId && (
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                    Sede{s.branchName ? `: ${s.branchName}` : ''}
+                  </span>
+                )}
+                {childCount > 0 && (
+                  <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
+                    {childCount} {childCount === 1 ? 'sede' : 'sedes'}
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                NIT: {s.nit || 'No definido'}
+                {s.address ? ` · ${s.address}` : ''}
+              </p>
+            </div>
+          )
+        },
       },
       {
         header: 'Tipo',
@@ -199,8 +247,25 @@ export function StoresPage() {
           const isExtending = extendingId === s.id
           return (
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              {!s.parentStoreId && (
+                <>
+                  <button
+                    onClick={() => {
+                      setEditingStore(null)
+                      setParentStoreForBranch(s)
+                      setModalOpen(true)
+                    }}
+                    className="inline-flex items-center rounded border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300"
+                    title="Agregar una nueva sede a este establecimiento"
+                  >
+                    + Sede
+                  </button>
+                  <span className="text-slate-300 dark:text-slate-600">|</span>
+                </>
+              )}
               <button
                 onClick={() => {
+                  setParentStoreForBranch(null)
                   setEditingStore(s)
                   setModalOpen(true)
                 }}
@@ -261,12 +326,14 @@ export function StoresPage() {
 
   const handleOpenCreate = () => {
     setEditingStore(null)
+    setParentStoreForBranch(null)
     setModalOpen(true)
   }
 
   const handleClose = () => {
     setModalOpen(false)
     setEditingStore(null)
+    setParentStoreForBranch(null)
   }
 
   return (
@@ -316,7 +383,12 @@ export function StoresPage() {
         )}
       </SectionCard>
 
-      <StoreFormModal open={modalOpen} store={editingStore} onClose={handleClose} />
+      <StoreFormModal
+        open={modalOpen}
+        store={editingStore}
+        parentStore={parentStoreForBranch}
+        onClose={handleClose}
+      />
     </div>
   )
 }

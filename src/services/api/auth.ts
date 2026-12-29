@@ -22,3 +22,23 @@ export async function login(email: string, password: string): Promise<LoginRespo
   });
   return data.data;
 }
+
+export type SwitchStoreResponse = {
+  accessToken: string;
+  user: LoginResponse['user'] & {
+    hasReservations?: boolean;
+    subscriptionStatus?: 'TRIAL' | 'ACTIVE' | 'EXPIRED' | 'SUSPENDED' | null;
+    trialEndsAt?: string | null;
+    daysRemaining?: number | null;
+    isTrialExpired?: boolean;
+    permissions?: string[] | null;
+  };
+};
+
+export async function switchStore(storeId: string): Promise<SwitchStoreResponse> {
+  const { data } = await apiClient.post<{ success: boolean; data: SwitchStoreResponse }>(
+    '/auth/switch-store',
+    { storeId }
+  );
+  return data.data;
+}

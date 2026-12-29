@@ -11,15 +11,19 @@ import {
 type Props = {
   open: boolean
   store: StoreRecord | null
+  parentStore?: StoreRecord | null
   onClose: () => void
 }
 
-export function StoreFormModal({ open, store, onClose }: Props) {
+export function StoreFormModal({ open, store, parentStore, onClose }: Props) {
   const queryClient = useQueryClient()
   const isEditing = Boolean(store)
+  const isCreatingBranch = !isEditing && Boolean(parentStore)
 
   const [form, setForm] = useState({
     name: '',
+    branchName: '',
+    cloneCatalog: true,
     nit: '',
     address: '',
     phone: '',
@@ -35,6 +39,8 @@ export function StoreFormModal({ open, store, onClose }: Props) {
     if (store) {
       setForm({
         name: store.name,
+        branchName: store.branchName || '',
+        cloneCatalog: false,
         nit: store.nit || '',
         address: store.address || '',
         phone: store.phone || '',
@@ -45,9 +51,26 @@ export function StoreFormModal({ open, store, onClose }: Props) {
         subscriptionStatus: store.subscriptionStatus || 'TRIAL',
         trialDays: (store.daysRemaining !== null && store.daysRemaining !== undefined) ? store.daysRemaining : (store.trialDays || 15),
       })
+    } else if (parentStore) {
+      setForm({
+        name: `${parentStore.name} - `,
+        branchName: '',
+        cloneCatalog: true,
+        nit: parentStore.nit || '',
+        address: '',
+        phone: parentStore.phone || '',
+        email: parentStore.email || '',
+        type: parentStore.type || 'PHARMACY',
+        isActive: true,
+        hasReservations: Boolean(parentStore.hasReservations),
+        subscriptionStatus: parentStore.subscriptionStatus || 'ACTIVE',
+        trialDays: parentStore.trialDays || 15,
+      })
     } else {
       setForm({
         name: '',
+        branchName: '',
+        cloneCatalog: false,
         nit: '',
         address: '',
         phone: '',
@@ -59,7 +82,7 @@ export function StoreFormModal({ open, store, onClose }: Props) {
         trialDays: 15,
       })
     }
-  }, [store, open])
+  }, [store, parentStore, open])
 
   const createMutation = useMutation({
     mutationFn: (input: CreateStoreInput) => createStore(input),
@@ -97,7 +120,10 @@ export function StoreFormModal({ open, store, onClose }: Props) {
     }
 
     const payload: CreateStoreInput & { isActive?: boolean } = {
-      name: form.name,
+      name: form.name.trim(),
+      branchName: form.branchName.trim() || null,
+      parentStoreId: isCreatingBranch ? parentStore!.id : (store?.parentStoreId ?? null),
+      cloneCatalog: isCreatingBranch ? form.cloneCatalog : false,
       nit: form.nit || null,
       address: form.address || null,
       phone: form.phone || null,
@@ -129,10 +155,18 @@ export function StoreFormModal({ open, store, onClose }: Props) {
         <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-4 py-3 sm:px-6 sm:py-4 dark:border-slate-700">
           <div>
             <h2 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-white">
-              {isEditing ? 'Editar establecimiento' : 'Nuevo establecimiento'}
+              {isEditing
+                ? 'Editar establecimiento'
+                : isCreatingBranch
+                ? `Nueva sede de ${parentStore!.name}`
+                : 'Nuevo establecimiento'}
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-              {isEditing ? 'Modifica los datos del establecimiento.' : 'Completa los datos para registrar un nuevo establecimiento.'}
+              {isEditing
+                ? 'Modifica los datos del establecimiento.'
+                : isCreatingBranch
+                ? 'Registra una nueva sucursal vinculada al establecimiento principal.'
+                : 'Completa los datos para registrar un nuevo establecimiento.'}
             </p>
           </div>
           <button
@@ -147,6 +181,48 @@ export function StoreFormModal({ open, store, onClose }: Props) {
         {/* Body */}
         <form onSubmit={handleSubmit} className="flex flex-1 flex-col overflow-hidden min-h-0">
           <div className="flex-1 overflow-y-auto space-y-4 px-4 py-4 sm:px-6 sm:py-5">
+            {/* Nombre de Sede (cuando es sede hija o se está editando una) */}
+            {(isCreatingBranch || store?.parentStoreId) && (
+              <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-3 space-y-2.5 dark:border-blue-500/30 dark:bg-blue-500/10">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-blue-800 dark:text-blue-300">
+                    Nombre corto de la sede <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={form.branchName}
+                    onChange={(e) => {
+                      const val = e.target.value
+                      setForm((prev) => ({
+                        ...prev,
+                        branchName: val,
+                        name: isCreatingBranch && parentStore ? `${parentStore.name} - ${val}` : prev.name,
+                      }))
+                    }}
+                    placeholder="Ej: San Ignacio, Las Cuadras, Boulevard Plaza"
+                    className="w-full rounded-md border border-blue-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white"
+                  />
+                </div>
+
+                {isCreatingBranch && (
+                  <label className="flex cursor-pointer items-start gap-2.5 text-xs text-slate-700 dark:text-slate-200">
+                    <input
+                      type="checkbox"
+                      checked={form.cloneCatalog}
+                      onChange={(e) => handleChange('cloneCatalog', e.target.checked)}
+                      className="mt-0.5 rounded border-slate-300"
+                    />
+                    <span>
+                      <strong>Copiar catálogo / menú de la sede principal</strong>
+                      <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                        Clona automáticamente todas las categorías, productos y precios de {parentStore?.name}.
+                      </span>
+                    </span>
+                  </label>
+                )}
+              </div>
+            )}
+
             {/* Nombre */}
             <div>
               <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">

@@ -1,9 +1,12 @@
 import { Outlet, useLocation } from 'react-router-dom'
-import { useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useMemo, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import toast from 'react-hot-toast'
 import { useUiStore } from '../store/ui-store'
 import { useStoreContext } from '../hooks/useStoreContext'
 import { getDashboardSummary } from '../services/api/dashboard'
+import { listMyBranches } from '../services/api/stores'
+import { switchStore } from '../services/api/auth'
 import CapsulaLogos from '../assets/Capsulas.png'
 import { Sidebar, type NavGroup, type NavItem } from './Sidebar'
 import {
@@ -109,6 +112,9 @@ export function AppShell() {
   const toggleSidebar = useUiStore((state) => state.toggleSidebar)
   const setSidebarOpen = useUiStore((state) => state.setSidebarOpen)
   const user = useUiStore((state) => state.user)
+  const updateSession = useUiStore((state) => state.updateSession)
+  const queryClient = useQueryClient()
+  const [switchingBranch, setSwitchingBranch] = useState(false)
 
   // Conexión única de Socket.IO para notificaciones de auditoría en tiempo real
   useAuditNotificationsRealtime()
@@ -153,6 +159,28 @@ export function AppShell() {
     queryFn: getDashboardSummary,
     enabled: !isSuperAdmin && !isOperator,
   })
+
+  const { data: myBranches = [] } = useQuery({
+    queryKey: ['my-branches'],
+    queryFn: listMyBranches,
+    enabled: !isSuperAdmin && !isOperator,
+    staleTime: 60_000,
+  })
+
+  const handleSwitchBranch = async (targetStoreId: string) => {
+    if (!targetStoreId || targetStoreId === user?.storeId || switchingBranch) return
+    setSwitchingBranch(true)
+    try {
+      const res = await switchStore(targetStoreId)
+      updateSession(res.user, res.accessToken)
+      await queryClient.invalidateQueries()
+      toast.success(`Cambiaste a: ${res.user.storeName}`)
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message ?? 'No se pudo cambiar de sede')
+    } finally {
+      setSwitchingBranch(false)
+    }
+  }
 
   const badgeValues: Partial<Record<NonNullable<NavItem['badgeKey']>, number>> = {
     lowStock: summary?.lowStock?.length ?? 0,
@@ -269,12 +297,28 @@ export function AppShell() {
                 </div>
               </div>
 
-              {/* Notificaciones, badge de suscripción y tienda */}
+              {/* Notificaciones, selector de sede, badge de suscripción y tienda */}
               <div className="flex items-center gap-2 shrink-0">
                 <NotificationBell />
-                <span className="hidden sm:inline-block text-xs font-medium text-slate-400 dark:text-slate-500">
-                  {user?.storeName || (isSuperAdmin ? 'Super Administrador' : storeTerm)}
-                </span>
+                {!isSuperAdmin && !isOperator && myBranches.length > 1 ? (
+                  <select
+                    value={user?.storeId ?? ''}
+                    disabled={switchingBranch}
+                    onChange={(e) => handleSwitchBranch(e.target.value)}
+                    title="Cambiar de sede activa"
+                    className="max-w-[180px] sm:max-w-[230px] truncate rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  >
+                    {myBranches.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        📍 {b.branchName ? `${b.branchName}` : b.name}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <span className="hidden sm:inline-block text-xs font-medium text-slate-400 dark:text-slate-500">
+                    {user?.storeName || (isSuperAdmin ? 'Super Administrador' : storeTerm)}
+                  </span>
+                )}
                 {!isSuperAdmin && (
                   <div className="flex items-center gap-2 shrink-0">
                     {user?.isTrialExpired ? (

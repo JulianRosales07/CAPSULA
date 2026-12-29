@@ -11,6 +11,8 @@ export type StoreRecord = {
   phone: string | null;
   email: string | null;
   type: StoreType;
+  parentStoreId?: string | null;
+  branchName?: string | null;
   isActive: boolean;
   hasReservations?: boolean;
   subscriptionStatus: SubscriptionStatus;
@@ -30,6 +32,9 @@ export type CreateStoreInput = {
   phone?: string | null;
   email?: string | null;
   type?: StoreType;
+  parentStoreId?: string | null;
+  branchName?: string | null;
+  cloneCatalog?: boolean;
   hasReservations?: boolean;
   subscriptionStatus?: SubscriptionStatus;
   trialDays?: number;
@@ -43,6 +48,11 @@ export type UpdateStoreInput = Partial<CreateStoreInput> & {
 export async function listStores(): Promise<StoreRecord[]> {
   const { data } = await apiClient.get<{ success: boolean; data: StoreRecord[] }>('/stores');
   return data.data;
+}
+
+export async function listMyBranches(): Promise<StoreRecord[]> {
+  const { data } = await apiClient.get<{ success: boolean; data: StoreRecord[] }>('/stores/my-branches');
+  return data.data ?? [];
 }
 
 export async function getStoreById(id: string): Promise<StoreRecord> {

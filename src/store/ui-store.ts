@@ -34,6 +34,7 @@ type UiState = {
   setSidebarCollapsed: (collapsed: boolean) => void
   toggleSidebarCollapsed: () => void
   login: (user: AuthUser, accessToken: string, refreshToken: string) => void
+  updateSession: (user: AuthUser, accessToken: string) => void
   logout: () => void
 }
 
@@ -123,6 +124,11 @@ export const useUiStore = create<UiState>((set, get) => ({
     window.localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken)
     window.localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user))
     set({ isAuthenticated: true, user })
+  },
+  updateSession: (user, accessToken) => {
+    window.localStorage.setItem(ACCESS_TOKEN_KEY, accessToken)
+    window.localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user))
+    set({ user })
   },
   logout: () => {
     window.localStorage.removeItem(ACCESS_TOKEN_KEY)
